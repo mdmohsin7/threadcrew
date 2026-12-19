@@ -1,6 +1,6 @@
 import { useNavigate, useRouter, type AnyRouter } from "@tanstack/react-router";
 
-import { GUEST_PAGE_PATH } from "../../guestPage";
+import { GUEST_PAGE_PATH, TEAM_PAGE_PATH } from "../../guestPage";
 import { withoutAssistantCitationHash } from "../../lib/assistantCitationNavigation";
 import { resolveThreadRouteTarget, type ThreadRouteTarget } from "../../threadRoutes";
 
@@ -29,6 +29,7 @@ const SHELL_LESS_PATHS = new Set([
   "/connect-agent",
   "/approve-agent",
   GUEST_PAGE_PATH,
+  TEAM_PAGE_PATH,
 ]);
 
 export function isShellLessPage(pathname: string) {

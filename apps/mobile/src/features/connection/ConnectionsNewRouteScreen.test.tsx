@@ -21,6 +21,13 @@ const { Children, harness } = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("../../components/ui/useBarInset", () => ({
+  useBarOverlap: () => 0,
+  useContentBottomInset: () => 0,
+}));
+vi.mock("react-native-webview", () => ({
+  WebView: ({ source }: { source: { uri: string } }) => <span>{source.uri}</span>,
+}));
 vi.mock("react-native", () => ({
   ActivityIndicator: () => null,
   View: Children,
@@ -164,6 +171,15 @@ it("splits a pasted pairing link and preserves the code during address edits", (
       expect(address.value).toBe(value);
       expect(code.value).toBe("replacement-code");
     }
+
+    const submit = container.querySelector<HTMLButtonElement>('button[aria-label="submit"]')!;
+    enter(address, "http://hub.example/team");
+    act(() => submit.click());
+    expect(container.textContent).toContain("HTTPS");
+    enter(address, "https://hub.example/team");
+    act(() => submit.click());
+    expect(container.textContent).toContain("https://hub.example/team");
+    expect(harness.connectPress).not.toHaveBeenCalled();
   } finally {
     act(() => root.unmount());
   }

@@ -26,6 +26,7 @@ export type ThreadActionMenuId =
   | "mark-unread"
   | "organize"
   | "hand-off"
+  | "share-team"
   | "share-guest"
   | "move-workspace"
   | "continue-elsewhere"
@@ -133,7 +134,8 @@ export interface ThreadActionMenuState {
     readonly titleRegeneration: boolean;
   };
   readonly snoozePresets: ReadonlyArray<SnoozePreset>;
-  /** Guest links need their own grant, so the caller checks it instead of `canOperate`. */
+  /** Sharing requires additional permissions beyond `canOperate`. */
+  readonly canShareWithTeam?: boolean;
   readonly canShareWithGuest?: boolean;
   /** The thread's machine offers links, this client may move threads, and no move is under way. */
   readonly canContinueElsewhere?: boolean;
@@ -170,6 +172,7 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
     "new-thread-on-branch",
     "project-settings",
     "mark-unread",
+    "share-team",
     "share-guest",
     "copy",
     "copy-path",
@@ -458,6 +461,9 @@ export function buildSidebarThreadMenuItems(
           },
         ]
       : []),
+    ...(state.canShareWithTeam
+      ? [{ id: "share-team" as const, label: resolve(msg("Share with team…")) }]
+      : []),
     ...(state.canShareWithGuest
       ? [{ id: "share-guest" as const, label: resolve(msg("Share with guest…")) }]
       : []),
@@ -624,6 +630,9 @@ export function buildThreadActionMenuItems(
       : []),
     ...(state.hasCompletedRun && !state.isRunning
       ? [{ id: "mark-unread" as const, label: resolve(msg("Mark unread")), icon: "mail-open" }]
+      : []),
+    ...(state.canShareWithTeam
+      ? [{ id: "share-team" as const, label: resolve(msg("Share with team")), icon: "user-plus" }]
       : []),
     ...(state.canShareWithGuest
       ? [{ id: "share-guest" as const, label: resolve(msg("Share with guest")), icon: "user-plus" }]

@@ -4,6 +4,7 @@ import {
   PROVIDER_SEND_TURN_MAX_FILE_BYTES,
   type ExecutionEnvironmentDescriptor,
 } from "@t3tools/contracts";
+import * as TeamSharing from "../team/TeamSharing.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { MAX_SOCKET_ACK_WINDOW } from "@t3tools/shared/socketFrameParts";
 import * as Context from "effect/Context";
@@ -328,6 +329,7 @@ export const make = Effect.gen(function* () {
       shellThreadFamilies: true,
       shellOlderSettled: true,
       htmlPreviewTheme: true,
+      ...((yield* TeamSharing.enabled) ? { teamSharing: true } : {}),
       agentFeedback: true,
       wsAckWindow: MAX_SOCKET_ACK_WINDOW,
     },

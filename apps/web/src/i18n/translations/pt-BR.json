@@ -8435,7 +8435,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitação de alteração", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "solicitação de alteração",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8444,7 +8448,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitações de alteração", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "solicitações de alteração",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -8700,6 +8708,7 @@
   "9d28d58651b90271": "Marcar como não lida",
   "37217296b2d03faf": "Mover para projeto…",
   "73b1134b02efda15": "Continuar em outra máquina…",
+  "14591c71b95f8142": "Compartilhar com a equipe…",
   "be9c6f9e4e9bd781": "Transformar em projeto",
   "662e3aee2fab6995": "Comportamento da conclusão automática",
   "b342eb56e62beedd": "Seguir as configurações",
@@ -13651,7 +13660,17 @@
   "ec4bf0bce12d6b9c": "Vinculando...",
   "3e42814d5a07cf27": "Vincular",
   "2fa87a620c5db1e0": "Vincular pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " quer mesclar em ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " quer mesclar em ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Não foi possível salvar o acesso dos mantenedores",
   "0132728080519974": [
     "Falha ao copiar o link ",
@@ -15310,7 +15329,14 @@
   "90084d8fffa782d8": "Vinculado por você",
   "d7ed527e069220cf": "Criado a partir desta thread",
   "8f6d43742110dd63": "Vinculado pelo agente",
-  "a3d03da7c8b9912e": ["vinculado", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "vinculado",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Encontrado na pilha",
   "edd5611a96a67013": "Dispensado",
   "3d6039f3e56f6448": "Aguardando o estado do host",
@@ -15343,10 +15369,24 @@
   "5f029a6440de2840": "Itens vinculados indisponíveis",
   "f4c3f09d10b451b3": "O ambiente da thread não está disponível.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " vinculado"], "other": [["count"], " vinculados"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vinculado"],
+        "other": [["count"], " vinculados"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " aberto"], "other": [["count"], " abertos"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " aberto"],
+        "other": [["count"], " abertos"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Acompanhando: o agente é ativado quando as verificações terminam, alguém comenta ou o branch entra em conflito",
   "15a560968264b0ed": "Abrir",
@@ -16039,7 +16079,16 @@
   "e05df18a60c4310e": "Política compartilhada",
   "1a242d5421628927": "Controla se o trabalho em segundo plano pode rodar depois que um intervalo inscrito dispara.",
   "77fdf9a4e5c0285d": "Atualiza o status dos branches remotos em segundo plano.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "segundo",
+        "other": "segundos"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalo de saúde dos provedores",
   "bae66b38e31db722": "Atualiza a disponibilidade, as versões e o estado de autenticação dos provedores. As atualizações do catálogo de modelos seguem as verificações de atualização dos provedores.",
   "4105164e21ea3baf": "Monitor de energia do host",
@@ -22106,6 +22155,87 @@
     ["version"],
     " novamente pelo botão de atualização."
   ],
+  "d6e8df9bfad0424b": "Compartilhamento em equipe",
+  "1ae4f3cce84ced80": "Convide leitores e escolha quais conversas eles podem ler.",
+  "7cbb077c92b90863": "Membros",
+  "ca4c9a2f87404e30": "Máquinas",
+  "80eea8bf570080ab": "Revisar",
+  "cf27c9e695d79cf0": "Toda a equipe",
+  "9387d44459fe96ed": "Pessoas selecionadas",
+  "321d0410147a1eb1": "Código de convite",
+  "0325345a208bc875": "Ativo",
+  "9665db9756ab802e": ["Expira em ", ["date"]],
+  "c5e7db574c43a9be": "Nome do leitor",
+  "4bf78e450d71628b": "E-mail verificado",
+  "29e2c57c7b62c347": "Colaborador",
+  "7530bec2c4cc13fe": "Leitor",
+  "c0ae83aa9319dd56": "Acesso à conversa",
+  "92181a40839f3b9b": "Tornar privada",
+  "82e51b23022c7c0d": "Proprietário",
+  "b700919b0b439148": "Online",
+  "0624ac668fdc5773": "Gerenciar equipe",
+  "2763be595fdda7ff": "Todas as conversas",
+  "92c1458c98414f61": "O servidor da equipe está offline. Você ainda pode tornar as conversas privadas.",
+  "77778bad196b035f": "Membros",
+  "5381597596bd6b5b": "Não foi possível sincronizar o acesso da equipe. Atualize e tente novamente.",
+  "0380e4945e21eaf8": "Esta conversa está indisponível.",
+  "9e0e71048f2e77ca": "Arquivada",
+  "649ae3dfb5b52d29": "Nenhuma conversa encontrada",
+  "58a56cb3f0905132": "Mostrar mais",
+  "f7a12bca9da6fc3e": "Guarde esta chave em segredo. Ela conecta uma máquina a esta equipe.",
+  "8df4f4ee10587daa": "Envie o código em particular. Ele pode ser usado uma vez em 24 horas. Peça ao leitor para abrir /team neste servidor via HTTPS.",
+  "b95f4196cd74e4c2": "Convidar",
+  "a7d320b447a1049c": "Os membros precisam entrar com o e-mail convidado.",
+  "c5b75808da137af5": "Qualquer pessoa com o código pode entrar e ler todas as conversas compartilhadas com toda a equipe.",
+  "581fe54d5d61dbe4": "Revogar acesso",
+  "00d53fdad1cd5516": "Permitir sugestões de prompts com aprovação do proprietário",
+  "da544f4e9f22555d": "Adicionar dispositivo",
+  "e5a2b4f84c322aa7": "O compartilhamento fica suspenso durante o arquivamento.",
+  "88a1fee2f9fb4c83": "Primeiro convide um leitor em Membros.",
+  "0a9fcdf11c66f3c8": "Inclui futuros membros.",
+  "eeee5d7774ba3519": "Os leitores podem ler solicitações e respostas anteriores e futuras. Verifique se há dados confidenciais antes de compartilhar.",
+  "180bca957e435608": "Agente isolado",
+  "4e10b1419d6fd629": "Um colaborador pode executar comandos sem revisão por até 15 minutos. Parar exclui o espaço de trabalho.",
+  "ad468c823c4511c6": "Parar e revogar controle",
+  "82071a0297eee530": "Conceder controle",
+  "84de495259c4c5f4": "Cada máquina escolhe quais conversas compartilhar. Desconectá-la encerra o acesso da equipe à máquina.",
+  "1415d421444d262c": "Nenhuma proposta pendente",
+  "e509ec9a6d7e083d": "O texto acima será executado sem alterações com o modelo e as permissões atuais desta conversa.",
+  "b36194f7b8e8d7c6": "Aprovar e executar",
+  "d2885f2027bf0c58": "Nenhuma atividade recente",
+  "0cf9c06830d49b2d": "Código de convite para o primeiro acesso",
+  "363cc205a32170ba": "Ver conversas",
+  "a5c510be6394cee8": "Todas as conversas",
+  "7e11663d5385e332": "Conversas compartilhadas",
+  "6d9e35f578d63286": "Usuário",
+  "9e7efc7aa9e65225": "Assistente",
+  "db885700167d6ece": "Buscar conversas, máquinas ou proprietários",
+  "77b412babfa42110": "Todas as máquinas",
+  "63768719d95eedbc": "Todos os proprietários",
+  "700f43c9c88215ac": "Qualquer período",
+  "7cf8eee0d8aa5446": "Últimas 24 horas",
+  "1de9032a5496f9c2": "Últimos 7 dias",
+  "41489e7d485c3042": "Últimos 30 dias",
+  "d6aea0c65ecc78f6": "Todos os estados",
+  "ed039f3665c16776": "Sugerir um prompt",
+  "e7026983fbb8ca16": "Ou peça ao proprietário para executar na máquina original.",
+  "730b3108ff55ca71": "Abra esta página via HTTPS para entrar.",
+  "00c53bc43450bf10": "Conversas compartilhadas",
+  "a6c4aa44b8938781": "Nova conversa privada",
+  "7130fa3bd04d26ed": "Código de convite ou token de leitura",
+  "ce1317f62e506df7": "Acesso indisponível. Confira o servidor ou peça um novo convite.",
+  "4df32d3426af5f93": "Use seu e-mail verificado. Se já for membro, deixe o código em branco.",
+  "6f6d850bfce9575c": "Se fechar esta aba ou sair, talvez precise de outro convite.",
+  "2070bc4b30eb76d3": "Não foi possível carregar as conversas compartilhadas. Tentando novamente…",
+  "cd6d3f5375934cf0": "Até 50 mensagens recentes. Somente texto.",
+  "d14eb8ed880741b9": "Ainda não compartilharam conversas com você.",
+  "9de6c932f57d708e": "Executa sem revisão. Mantenha a conversa aberta. Parar exclui o espaço de trabalho.",
+  "b6d17af843ccdca5": "Executar em ambiente isolado",
+  "fbd4906f467333d8": "Parar e liberar",
+  "d106acbd17b045e4": "Retirar",
+  "0406b9527d69666e": "O proprietário precisa aprovar antes da execução.",
+  "79b5176faa512974": "Enviar para revisão",
+  "a79e1926bd1d6431": "Não foi possível atualizar a proposta. Atualize a página para conferir o estado.",
   "9e415f0ae5ad30e1": "Atualização do provedor interrompida",
   "aed147971ae54e39": "Falha ao copiar",
   "6f1987ad33d55517": ["Saturação e brilho de ", ["label"]],
@@ -23386,6 +23516,7 @@
   "d5955ff43dc976f4": "Janelas destacadas de thread",
   "0419a86dcbff1088": "beta popout destacar flutuante independente thread janela",
   "1157f537c401b4c1": "Mostrar subagentes",
+  "553bea4c09015e84": "Compartilhar com a equipe",
   "812a2837be6f89a7": "Esta conversa ainda não tem subagentes.",
   "af78759c2937cec5": "Ainda não há subagentes nesta conversa.",
   "9a471246c0b75e69": "Subagentes",
@@ -23720,8 +23851,21 @@
   "a0a40e4f3b7652dd": ["Entradas do ", ["label"]],
   "6bfbb7478e35f0f6": "dicionário",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" via ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " via ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Não foi possível inserir as instruções da habilidade. Escolha um arquivo de habilidade local completo e legível.",
   "c626556267b04869": "O ditado não foi enviado. Proteja ou remova as chaves do rascunho original e envie novamente.",
@@ -23745,11 +23889,21 @@
     " nas configurações de Controle de versão."
   ],
   "a21254b9f28477f8": ["Conta do ", ["label"], " para ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Padrão (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Padrão (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Padrão",
   "9074ac3bf0bf490a": [
     "Este login não está mais conectado, então ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " usa a conta padrão."
   ],
   "4e1b110c75783939": "Remover substituição",

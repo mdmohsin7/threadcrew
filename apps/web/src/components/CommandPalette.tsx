@@ -287,6 +287,8 @@ import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
 import { Checkbox } from "./ui/checkbox";
 import { ProjectFilePicker } from "./files/ProjectFilePicker";
 import { openLinkPullRequestDialog } from "./pullRequest/LinkPullRequestDialog";
+import { canManageTeamAtom } from "~/components/team/teamState";
+import { openTeamShareDialog } from "~/components/team/teamShareDialogState";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { openUseInAnotherApp } from "./mcp/useInAnotherAppDialogStore";
@@ -612,6 +614,9 @@ function OpenCommandPaletteDialog(props: {
   const workflowsReachable = useWorkflowEnvironmentIds().length > 0;
   const activeThreadServerConfig = useServerConfigs().get(
     activeThread?.environmentId ?? ("" as EnvironmentId),
+  );
+  const canShareActiveThreadWithTeam = useAtomValue(
+    canManageTeamAtom(activeThread?.environmentId ?? ("" as EnvironmentId)),
   );
   const canShareActiveThreadWithGuest = useAtomValue(
     canShareWithGuestAtom(activeThread?.environmentId ?? ("" as EnvironmentId)),
@@ -1868,6 +1873,19 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
+  if (activeThread !== null && canShareActiveThreadWithTeam) {
+    const threadRef = scopeThreadRef(activeThread.environmentId, activeThread.id);
+    actionItems.push({
+      kind: "action",
+      value: "action:share-thread-with-team",
+      searchTerms: ["share", "team", "private", "members", "teammate"],
+      title: gt`Share with team`,
+      icon: <UserPlusIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        openTeamShareDialog(threadRef);
+      },
+    });
+  }
   if (activeThread !== null && canShareActiveThreadWithGuest) {
     const threadRef = scopeThreadRef(activeThread.environmentId, activeThread.id);
     actionItems.push({

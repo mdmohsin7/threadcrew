@@ -1,6 +1,27 @@
 import * as Schema from "effect/Schema";
 
+import { isLocalLoopbackHost } from "./hostClassification.ts";
 import { parseUrl } from "./url.ts";
+
+// A team address must never be converted to a personal pairing request.
+export function teamViewerUrl(address: string): string | null {
+  const raw = address.trim();
+  if (!raw || /[?#@\\]/.test(raw)) return null;
+  try {
+    const url = new URL(raw.includes("://") ? raw : `https://${raw}`);
+    if (
+      (url.protocol !== "https:" &&
+        !(url.protocol === "http:" && isLocalLoopbackHost(url.hostname))) ||
+      url.username ||
+      url.password ||
+      !/^\/team\/?$/.test(url.pathname)
+    )
+      return null;
+    return url.origin + "/team";
+  } catch {
+    return null;
+  }
+}
 
 const PAIRING_TOKEN_PARAM = "token";
 const HOSTED_PAIRING_HOST_PARAM = "host";

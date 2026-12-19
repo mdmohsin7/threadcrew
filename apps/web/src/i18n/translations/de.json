@@ -8731,6 +8731,7 @@
   "9d28d58651b90271": "Als ungelesen markieren",
   "37217296b2d03faf": "In ein Projekt verschieben…",
   "73b1134b02efda15": "Auf einem anderen Rechner fortsetzen…",
+  "14591c71b95f8142": "Mit Team teilen…",
   "be9c6f9e4e9bd781": "In Projekt umwandeln",
   "662e3aee2fab6995": "Verhalten beim automatischen Erledigen",
   "b342eb56e62beedd": "Einstellungen folgen",
@@ -13762,7 +13763,17 @@
   "ec4bf0bce12d6b9c": "Wird verknüpft...",
   "3e42814d5a07cf27": "Verknüpfen",
   "2fa87a620c5db1e0": "Pull Request verknüpfen",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " möchte mergen in ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " möchte mergen in ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Maintainer-Zugriff konnte nicht gespeichert werden",
   "0132728080519974": [
     [
@@ -15341,7 +15352,14 @@
   "90084d8fffa782d8": "Von dir verknüpft",
   "d7ed527e069220cf": "Aus diesem Thread erstellt",
   "8f6d43742110dd63": "Vom Agenten verknüpft",
-  "a3d03da7c8b9912e": ["verknüpft", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "verknüpft",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Im Stack gefunden",
   "edd5611a96a67013": "Verworfen",
   "3d6039f3e56f6448": "Warte auf Status des Hosts",
@@ -15370,10 +15388,24 @@
   "5f029a6440de2840": "Verknüpfte Elemente nicht verfügbar",
   "f4c3f09d10b451b3": "Die Umgebung des Threads ist nicht verfügbar.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " verknüpft"], "other": [["count"], " verknüpft"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " verknüpft"],
+        "other": [["count"], " verknüpft"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " offen"], "other": [["count"], " offen"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " offen"],
+        "other": [["count"], " offen"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Beobachtet: Der Agent wird geweckt, wenn Checks fertig sind, jemand kommentiert oder der Branch Konflikte hat",
   "15a560968264b0ed": "Öffnen",
@@ -16073,7 +16105,16 @@
   "e05df18a60c4310e": "Gemeinsame Richtlinie",
   "1a242d5421628927": "Steuert, ob Hintergrundarbeit laufen darf, nachdem ein abonniertes Intervall ausgelöst wurde.",
   "77fdf9a4e5c0285d": "Status der Remote-Branches im Hintergrund aktualisieren.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "Sekunde", "other": "Sekunden" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Sekunde",
+        "other": "Sekunden"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervall für Anbieterzustand",
   "bae66b38e31db722": "Verfügbarkeit, Versionen und Anmeldestatus der Anbieter aktualisieren. Aktualisierungen des Modellkatalogs folgen den Update-Prüfungen der Anbieter.",
   "4105164e21ea3baf": "Energiemonitor des Hosts",
@@ -22174,6 +22215,87 @@
     ["version"],
     " erneut über die Update-Schaltfläche."
   ],
+  "d6e8df9bfad0424b": "Teamfreigabe",
+  "1ae4f3cce84ced80": "Lade Zuschauer ein und wähle aus, welche Threads sie lesen dürfen.",
+  "7cbb077c92b90863": "Mitglieder",
+  "ca4c9a2f87404e30": "Rechner",
+  "80eea8bf570080ab": "Prüfen",
+  "cf27c9e695d79cf0": "Gesamtes Team",
+  "9387d44459fe96ed": "Ausgewählte Personen",
+  "321d0410147a1eb1": "Einladungscode",
+  "0325345a208bc875": "Aktiv",
+  "9665db9756ab802e": ["Läuft am ", ["date"], " ab"],
+  "c5e7db574c43a9be": "Name des Zuschauers",
+  "4bf78e450d71628b": "Bestätigte E-Mail-Adresse",
+  "29e2c57c7b62c347": "Mitwirkender",
+  "7530bec2c4cc13fe": "Leser",
+  "c0ae83aa9319dd56": "Thread-Zugriff",
+  "92181a40839f3b9b": "Privat machen",
+  "82e51b23022c7c0d": "Eigentümer",
+  "b700919b0b439148": "Online",
+  "0624ac668fdc5773": "Team verwalten",
+  "2763be595fdda7ff": "Alle Threads",
+  "92c1458c98414f61": "Teamserver offline. Du kannst Threads weiterhin privat machen.",
+  "77778bad196b035f": "Mitglieder",
+  "5381597596bd6b5b": "Teamzugriff konnte nicht synchronisiert werden. Aktualisiere die Ansicht und versuche es erneut.",
+  "0380e4945e21eaf8": "Dieser Thread ist nicht verfügbar.",
+  "9e0e71048f2e77ca": "Archiviert",
+  "649ae3dfb5b52d29": "Keine Threads gefunden",
+  "58a56cb3f0905132": "Mehr anzeigen",
+  "f7a12bca9da6fc3e": "Bewahre diesen Schlüssel sicher auf. Er verbindet einen Rechner mit dem Team.",
+  "8df4f4ee10587daa": "Sende diesen Code vertraulich. Er gilt einmalig für 24 Stunden. Der Empfänger öffnet /team auf diesem Host über HTTPS.",
+  "b95f4196cd74e4c2": "Einladen",
+  "a7d320b447a1049c": "Mitglieder müssen sich mit der eingeladenen E-Mail-Adresse anmelden.",
+  "c5b75808da137af5": "Jeder mit dem Code kann beitreten und alle für das gesamte Team freigegebenen Threads lesen.",
+  "581fe54d5d61dbe4": "Zugriff entziehen",
+  "00d53fdad1cd5516": "Eingabevorschläge mit Zustimmung des Eigentümers zulassen",
+  "da544f4e9f22555d": "Gerät hinzufügen",
+  "e5a2b4f84c322aa7": "Die Freigabe pausiert während der Archivierung.",
+  "88a1fee2f9fb4c83": "Lade zuerst unter „Mitglieder“ jemanden ein.",
+  "0a9fcdf11c66f3c8": "Gilt auch für künftige Mitglieder.",
+  "eeee5d7774ba3519": "Zuschauer können bisherige und künftige Eingaben und Antworten lesen. Prüfe sie vor der Freigabe auf vertrauliche Daten.",
+  "180bca957e435608": "Isolierter Agent",
+  "4e10b1419d6fd629": "Eine Person kann bis zu 15 Minuten lang Eingaben ohne Prüfung ausführen. Beim Stoppen wird der Arbeitsbereich gelöscht.",
+  "ad468c823c4511c6": "Stoppen und Steuerung entziehen",
+  "82071a0297eee530": "Steuerung erlauben",
+  "84de495259c4c5f4": "Jeder Rechner legt seine Freigaben fest. Beim Trennen endet der Teamzugriff auf diesen Rechner.",
+  "1415d421444d262c": "Keine offenen Vorschläge",
+  "e509ec9a6d7e083d": "Der obige Text wird mit dem aktuellen Modell und den Berechtigungen dieses Threads ausgeführt.",
+  "b36194f7b8e8d7c6": "Genehmigen und ausführen",
+  "d2885f2027bf0c58": "Keine neuen Aktivitäten",
+  "0cf9c06830d49b2d": "Einladungscode für die erste Anmeldung",
+  "363cc205a32170ba": "Threads ansehen",
+  "a5c510be6394cee8": "Alle Threads",
+  "7e11663d5385e332": "Geteilte Threads",
+  "6d9e35f578d63286": "Benutzer",
+  "9e7efc7aa9e65225": "Assistent",
+  "db885700167d6ece": "Threads, Rechner oder Eigentümer suchen",
+  "77b412babfa42110": "Alle Rechner",
+  "63768719d95eedbc": "Alle Eigentümer",
+  "700f43c9c88215ac": "Jederzeit",
+  "7cf8eee0d8aa5446": "Letzte 24 Stunden",
+  "1de9032a5496f9c2": "Letzte 7 Tage",
+  "41489e7d485c3042": "Letzte 30 Tage",
+  "d6aea0c65ecc78f6": "Alle Status",
+  "ed039f3665c16776": "Eingabe vorschlagen",
+  "e7026983fbb8ca16": "Oder bitte den Besitzer um Ausführung auf dem ursprünglichen Gerät.",
+  "730b3108ff55ca71": "Öffne diese Seite über HTTPS, um beizutreten.",
+  "00c53bc43450bf10": "Geteilte Threads",
+  "a6c4aa44b8938781": "Neuer privater Thread",
+  "7130fa3bd04d26ed": "Einladungscode oder Lesetoken",
+  "ce1317f62e506df7": "Kein Zugriff. Prüfe den Host oder bitte um eine neue Einladung.",
+  "4df32d3426af5f93": "Nutze deine bestätigte E-Mail-Adresse. Bestehende Mitglieder können den Code leer lassen.",
+  "6f6d850bfce9575c": "Nach dem Schließen dieses Tabs oder der Abmeldung brauchst du eventuell eine neue Einladung.",
+  "2070bc4b30eb76d3": "Geteilte Threads konnten nicht geladen werden. Erneuter Versuch…",
+  "cd6d3f5375934cf0": "Bis zu 50 aktuelle Nachrichten. Nur Text.",
+  "d14eb8ed880741b9": "Es wurden noch keine Threads mit dir geteilt.",
+  "9de6c932f57d708e": "Keine Prüfung. Lass diesen Thread geöffnet. Beim Stoppen wird der Arbeitsbereich gelöscht.",
+  "b6d17af843ccdca5": "In Sandbox ausführen",
+  "fbd4906f467333d8": "Stoppen und freigeben",
+  "d106acbd17b045e4": "Zurückziehen",
+  "0406b9527d69666e": "Der Eigentümer muss vor der Ausführung zustimmen.",
+  "79b5176faa512974": "Zur Prüfung senden",
+  "a79e1926bd1d6431": "Der Vorschlag konnte nicht aktualisiert werden. Aktualisiere die Ansicht, um seinen Status zu prüfen.",
   "9e415f0ae5ad30e1": "Anbieter-Update unterbrochen",
   "aed147971ae54e39": "Kopieren fehlgeschlagen",
   "6f1987ad33d55517": ["Sättigung und Helligkeit von ", ["label"]],
@@ -23453,6 +23575,7 @@
   "d5955ff43dc976f4": "Thread-Pop-out-Fenster",
   "0419a86dcbff1088": "beta popout ablösen schwebend eigenständig thread fenster",
   "1157f537c401b4c1": "Subagenten anzeigen",
+  "553bea4c09015e84": "Mit Team teilen",
   "812a2837be6f89a7": "Dieser Thread hat noch keine Subagenten.",
   "af78759c2937cec5": "In diesem Thread gibt es noch keine Subagenten.",
   "9a471246c0b75e69": "Subagenten",
@@ -23782,8 +23905,21 @@
   "a0a40e4f3b7652dd": [["label"], ": Einträge"],
   "6bfbb7478e35f0f6": "Wörterbuch",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" über ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " über ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Die Skill-Anweisungen konnten nicht eingefügt werden. Wähle eine vollständige, lesbare lokale Skill-Datei.",
   "c626556267b04869": "Das Diktat wurde nicht gesendet. Sichere oder entferne die Schlüssel im ursprünglichen Entwurf und sende ihn erneut.",
@@ -23807,11 +23943,21 @@
     " in den Versionskontrolle-Einstellungen."
   ],
   "a21254b9f28477f8": [["label"], " Konto für ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Standard (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Standard (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Standard",
   "9074ac3bf0bf490a": [
     "Diese Anmeldung ist nicht mehr angemeldet, daher verwendet ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " das Standardkonto."
   ],
   "4e1b110c75783939": "Überschreibung entfernen",

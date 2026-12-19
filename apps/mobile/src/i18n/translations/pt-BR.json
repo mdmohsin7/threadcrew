@@ -14532,5 +14532,8 @@
   "1200e62a6d540c14": [["hop"], " · Não verificado"],
   "35191466396e93e0": ["+", ["percent"], "% agora"],
   "eb1790e015a8b351": ["+", ["percent"], "% Renova em instantes"],
-  "8e371011c030c973": ["+", ["percent"], "% em ", ["duration"]]
+  "8e371011c030c973": ["+", ["percent"], "% em ", ["duration"]],
+  "9bb1f80eda8657fb": "Digite o endereço HTTPS que termina em /team. Insira o convite na próxima tela.",
+  "1300b1d60952c0f9": "Abrir conversas compartilhadas",
+  "7e11663d5385e332": "Conversas compartilhadas"
 }

@@ -177,7 +177,9 @@ import {
   useEnvironmentsWithScope,
 } from "../state/session";
 import { appAtomRegistry } from "../rpc/atomRegistry";
+import { canManageTeamAtom } from "~/components/team/teamState";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
+import { openTeamShareDialog } from "~/components/team/teamShareDialogState";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
 import { canMoveThreadWorkspace, openThreadWorkspaceDialog } from "../state/threadWorkspace";
@@ -3392,6 +3394,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 isRegeneratingTitle,
                 isRunning: !threadRuntimeCanArchive(thread.runtime),
                 hasCompletedRun: canMarkLatestRunUnread(thread.latestRun, thread.source),
+                canShareWithTeam: appAtomRegistry.get(canManageTeamAtom(threadRef.environmentId)),
                 canShareWithGuest: appAtomRegistry.get(
                   canShareWithGuestAtom(threadRef.environmentId),
                 ),
@@ -3491,6 +3494,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           }
           case "rename":
             startThreadRename(threadRef, thread.title);
+            return;
+          case "share-team":
+            openTeamShareDialog(threadRef);
             return;
           case "share-guest":
             openGuestShareDialog(threadRef);

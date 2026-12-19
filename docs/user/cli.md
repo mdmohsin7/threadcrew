@@ -33,6 +33,8 @@ See [Install T3 Code](./install.md#command-line) for installation (`curl -fsSL h
 | `t3 project`  | Manage projects on the host (e.g. `t3 project add <path> --track <folder>`).                                                                                                                                               |
 | `t3 workflow` | Start and steer durable workflows (`start`, `list`, `show`, `resume`, `cancel`, `questions`, `signal`, `withdraw`, `hooks`, `store`). See [Workflows](./workflows.md).                                                     |
 
+In the Threadcrew fork, use `t3 team` to [invite people, link machines and share threads](./team-sharing.md). Team sharing is off by default.
+
 ## Environments, auth, themes, and policy
 
 | Command          | Description                                                                                                                                                                           |

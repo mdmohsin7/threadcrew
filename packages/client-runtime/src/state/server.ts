@@ -2152,6 +2152,10 @@ export function createServerEnvironmentAtoms<R, E>(
       scheduler: workflowDefinitionScheduler,
       concurrency: workflowDefinitionConcurrency,
     }),
+    teamAdmin: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:team:admin",
+      tag: WS_METHODS.teamAdmin,
+    }),
     createGuestShare: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:guest-share:create",
       tag: WS_METHODS.guestShareCreate,

@@ -14593,5 +14593,8 @@
   "1200e62a6d540c14": [["hop"], " · Non vérifié"],
   "35191466396e93e0": ["+", ["percent"], " % maintenant"],
   "eb1790e015a8b351": ["+", ["percent"], " % Réinitialisation imminente"],
-  "8e371011c030c973": ["+", ["percent"], " % dans ", ["duration"]]
+  "8e371011c030c973": ["+", ["percent"], " % dans ", ["duration"]],
+  "9bb1f80eda8657fb": "Saisissez l’adresse HTTPS se terminant par /team. Saisissez votre invitation sur l’écran suivant.",
+  "1300b1d60952c0f9": "Ouvrir les fils partagés",
+  "7e11663d5385e332": "Fils partagés"
 }

@@ -1,5 +1,6 @@
 import {
   AuthEnvironmentMaintainScope,
+  AuthStandardClientScopes,
   AuthDiagnosticsReadScope,
   AuthFilesystemReadScope,
   AuthProvidersManageScope,
@@ -372,8 +373,13 @@ it.effect("hands out a link code or a guest link only within what the session it
           tag,
         ): tag is Exclude<
           keyof typeof RPC_REQUIRED_SCOPES,
-          typeof WS_METHODS.peerLinksPairLink | typeof WS_METHODS.guestShareCreate
-        > => tag !== WS_METHODS.peerLinksPairLink && tag !== WS_METHODS.guestShareCreate,
+          | typeof WS_METHODS.peerLinksPairLink
+          | typeof WS_METHODS.teamAdmin
+          | typeof WS_METHODS.guestShareCreate
+        > =>
+          tag !== WS_METHODS.peerLinksPairLink &&
+          tag !== WS_METHODS.teamAdmin &&
+          tag !== WS_METHODS.guestShareCreate,
       ),
     );
     let handled = 0;
@@ -391,6 +397,9 @@ it.effect("hands out a link code or a guest link only within what the session it
             urls: [],
           };
         }),
+      ),
+      group.toLayerHandler(WS_METHODS.teamAdmin, () =>
+        Effect.succeed({ members: [], shares: [], threads: [] }),
       ),
       group.toLayerHandler(WS_METHODS.guestShareCreate, () =>
         Effect.sync(() => handled++).pipe(Effect.andThen(Effect.die("no share in this test"))),
@@ -431,6 +440,15 @@ it.effect("hands out a link code or a guest link only within what the session it
     expect(handled).toBe(1);
     yield* supervisor[WS_METHODS.guestShareCreate]({ threadId }).pipe(Effect.exit);
     expect(handled).toBe(2);
+    expect(
+      yield* supervisor[WS_METHODS.teamAdmin]({ type: "dashboard" }).pipe(Effect.flip),
+    ).toMatchObject({ requiredPermission: AuthSettingsWriteScope });
+    const owner = yield* clientWith(AuthStandardClientScopes);
+    expect(yield* owner[WS_METHODS.teamAdmin]({ type: "dashboard" })).toEqual({
+      members: [],
+      shares: [],
+      threads: [],
+    });
   }).pipe(Effect.scoped),
 );
 

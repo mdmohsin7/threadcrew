@@ -1,0 +1,26 @@
+[Unit]
+Description=Threadcrew team server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=threadcrew
+WorkingDirectory=/opt/threadcrew
+StateDirectory=threadcrew
+StateDirectoryMode=0700
+UMask=0077
+Environment=HOME=/var/lib/threadcrew
+Environment=THREADCREW_TEAM_SHARING=1
+Environment=THREADCREW_TEAM_CONFIG=/etc/threadcrew/team.json
+ExecStart=/usr/bin/node /opt/threadcrew/apps/server/dist/bin.mjs serve --base-dir /var/lib/threadcrew --host 127.0.0.1 --port 3783 --no-browser
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+StandardOutput=null
+
+[Install]
+WantedBy=multi-user.target

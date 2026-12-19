@@ -1,3 +1,6 @@
+import { teamViewerUrl } from "@t3tools/shared/remote";
+import { useBarOverlap, useContentBottomInset } from "../../components/ui/useBarInset";
+import { WebView } from "react-native-webview";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { useMessages, T, useGT } from "gt-react-native";
 import { Button } from "../../components/ui/Button";
@@ -100,6 +103,9 @@ function PairingForm({
   const insets = useSafeAreaInsets();
   const [initialPairing] = useState(() => parsePairingUrl(routePairingUrl || connectionPairingUrl));
   const [hostInput, setHostInput] = useState(linked?.host ?? initialPairing.host);
+  const topOverlap = useBarOverlap();
+  const bottomOverlap = useContentBottomInset();
+  const [team, setTeam] = useState<string | null>(null);
   const [codeInput, setCodeInput] = useState(initialPairing.code);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -201,6 +207,18 @@ function PairingForm({
   };
 
   const handleSubmit = async () => {
+    const page = teamViewerUrl(hostInput);
+    if (page) {
+      setTeam(page);
+      setCodeInput("");
+      return;
+    }
+    if (/\/team(?:[/?#]|$)/.test(hostInput) || codeInput.trim().startsWith("tc_")) {
+      setSubmitError(
+        gt`Enter the HTTPS address ending in /team. Enter your invitation on the next screen.`,
+      );
+      return;
+    }
     const pairingUrl = buildPairingUrl(hostInput, codeInput);
     setOwnAttempt(true);
     setSubmitError(null);
@@ -226,6 +244,38 @@ function PairingForm({
       }
     }
   };
+
+  if (team) {
+    return (
+      <SettingsScreen
+        title={gt`Shared threads`}
+        actions={[
+          {
+            icon: "globe",
+            accessibilityLabel: gt`Open in Browser`,
+            onPress: () => void Linking.openURL(team),
+          },
+          { icon: "xmark", accessibilityLabel: gt`Close`, onPress: () => setTeam(null) },
+        ]}
+      >
+        <WebView
+          source={{ uri: team }}
+          sharedCookiesEnabled={false}
+          thirdPartyCookiesEnabled={false}
+          allowFileAccess={false}
+          cacheEnabled={false}
+          mixedContentMode="never"
+          originWhitelist={["*"]}
+          onShouldStartLoadWithRequest={({ url }) =>
+            url === "about:blank" || teamViewerUrl(url) === team
+          }
+          containerStyle={{ marginTop: topOverlap, marginBottom: bottomOverlap }}
+          automaticallyAdjustContentInsets={false}
+          contentInsetAdjustmentBehavior="never"
+        />
+      </SettingsScreen>
+    );
+  }
 
   const signIn = showSignIn ? (
     <View className="gap-2">
@@ -326,6 +376,22 @@ function PairingForm({
             </Text>
           </View>
 
+          {!linked && !routeFor ? (
+            <Button
+              fullWidth
+              label={gt`Open shared threads`}
+              disabled={connecting}
+              onPress={() => {
+                if (!teamViewerUrl(hostInput)) {
+                  setSubmitError(
+                    gt`Enter the HTTPS address ending in /team. Enter your invitation on the next screen.`,
+                  );
+                  return;
+                }
+                void handleSubmit();
+              }}
+            />
+          ) : null}
           {account === "signed-in" ? <T3ConnectSection /> : null}
           {!signInFirst ? signIn : null}
         </View>

@@ -1,3 +1,5 @@
+import { teamViewerUrl } from "@t3tools/shared/remote";
+import { WebView } from "../../ui/WebView.tsx";
 import { useAtomValue } from "@effect/atom-react";
 import { hasRelayRoute } from "@t3tools/client-runtime/connection";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
@@ -53,6 +55,7 @@ export function AddEnvironmentScreen() {
   const linkedPairingUrl = params?.pairingUrl ?? "";
   const [prefilledFrom, setPrefilledFrom] = useState(linkedPairingUrl);
   const [host, setHost] = useState(() => parsePairingUrl(linkedPairingUrl).host);
+  const [team, setTeam] = useState<string | null>(null);
   const [code, setCode] = useState(() => parsePairingUrl(linkedPairingUrl).code);
   // Remounts the uncontrolled fields when a scan or a pasted link fills them.
   const [fieldsKey, setFieldsKey] = useState(0);
@@ -125,6 +128,20 @@ export function AddEnvironmentScreen() {
   const submit = () => {
     if (connectDisabled) return;
     dismissKeyboard();
+    const page = teamViewerUrl(host);
+    if (page) {
+      setTeam(page);
+      setCode("");
+      return;
+    }
+    if (/\/team(?:[/?#]|$)/.test(host) || code.trim().startsWith("tc_")) {
+      setError(
+        m(
+          msg("Enter the HTTPS address ending in /team. Enter your invitation on the next screen."),
+        ),
+      );
+      return;
+    }
     setConnecting(true);
     setError(null);
     void runAtomCommand(appAtomRegistry, connectPairingUrl, buildPairingUrl(host, code)).then(
@@ -141,6 +158,26 @@ export function AddEnvironmentScreen() {
     );
   };
 
+  if (team) {
+    return (
+      <View layout={{ flex: 1 }}>
+        <NavigationBar
+          itemStyle="standard"
+          actions={{
+            items: [
+              { id: "browser", title: m(msg("Open in Browser")), systemImage: "globe" },
+              { id: "close", title: m(msg("Close")), systemImage: "xmark" },
+            ],
+            onSelect: (id) => {
+              if (id === "browser") void t3Platform().openURL(team);
+              else setTeam(null);
+            },
+          }}
+        />
+        <WebView source={{ url: team }} ephemeral layout={{ flex: 1 }} />
+      </View>
+    );
+  }
   const cameraActive = cameraGranted && !scannerPaused;
   const light = theme.appearance === "light";
   const overlay = light ? "rgba(0, 0, 0, 0.7)" : "rgba(255, 255, 255, 0.8)";
@@ -307,6 +344,25 @@ export function AddEnvironmentScreen() {
           </Text>
         </View>
 
+        <Button
+          key="team"
+          fullWidth
+          label={m(msg("Open shared threads"))}
+          disabled={connecting}
+          onPress={() => {
+            if (!teamViewerUrl(host)) {
+              setError(
+                m(
+                  msg(
+                    "Enter the HTTPS address ending in /team. Enter your invitation on the next screen.",
+                  ),
+                ),
+              );
+              return;
+            }
+            submit();
+          }}
+        />
         {signedIn ? <T3ConnectSection key="connect" /> : null}
         {!signInFirst ? signIn : null}
       </ScrollPage>

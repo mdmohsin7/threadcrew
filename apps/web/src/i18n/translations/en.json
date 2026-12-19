@@ -8264,7 +8264,11 @@
           [
             "term",
             "select",
-            { "cr": "change request", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8273,7 +8277,11 @@
           [
             "term",
             "select",
-            { "cr": "change requests", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "change requests",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -8522,6 +8530,7 @@
   "9d28d58651b90271": "Mark unread",
   "37217296b2d03faf": "Move to project…",
   "73b1134b02efda15": "Continue on another machine…",
+  "14591c71b95f8142": "Share with team…",
   "be9c6f9e4e9bd781": "Turn into project",
   "662e3aee2fab6995": "Auto-settle behavior",
   "b342eb56e62beedd": "Follow settings",
@@ -13402,7 +13411,17 @@
   "ec4bf0bce12d6b9c": "Linking...",
   "3e42814d5a07cf27": "Link",
   "2fa87a620c5db1e0": "Link pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " wants to merge into ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " wants to merge into ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Could not save maintainer access",
   "0132728080519974": [
     "Failed to copy ",
@@ -15082,7 +15101,14 @@
   "90084d8fffa782d8": "Linked by you",
   "d7ed527e069220cf": "Created from this thread",
   "8f6d43742110dd63": "Linked by the agent",
-  "a3d03da7c8b9912e": ["linked", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "linked",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Found in the stack",
   "edd5611a96a67013": "Dismissed",
   "3d6039f3e56f6448": "Waiting for host state",
@@ -15114,10 +15140,24 @@
   "5f029a6440de2840": "Linked items unavailable",
   "f4c3f09d10b451b3": "The thread's environment is not available.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " linked"], "other": [["count"], " linked"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " linked"],
+        "other": [["count"], " linked"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " open"], "other": [["count"], " open"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " open"],
+        "other": [["count"], " open"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Watching: the agent wakes when checks finish, someone comments, or the branch conflicts",
   "15a560968264b0ed": "Open",
@@ -15808,7 +15848,16 @@
   "e05df18a60c4310e": "Shared policy",
   "1a242d5421628927": "Controls whether background work may run after a subscribed interval fires.",
   "77fdf9a4e5c0285d": "Refresh remote branch status in the background.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "second", "other": "seconds" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "second",
+        "other": "seconds"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Provider health interval",
   "bae66b38e31db722": "Refresh provider availability, versions, and auth state. Model catalog updates follow Provider update checks.",
   "4105164e21ea3baf": "Host power monitor",
@@ -21805,6 +21854,87 @@
     ["version"],
     " again from the update button."
   ],
+  "d6e8df9bfad0424b": "Team sharing",
+  "1ae4f3cce84ced80": "Invite viewers and choose which threads they can read.",
+  "7cbb077c92b90863": "Members",
+  "ca4c9a2f87404e30": "Machines",
+  "80eea8bf570080ab": "Review",
+  "cf27c9e695d79cf0": "Entire team",
+  "9387d44459fe96ed": "Selected people",
+  "321d0410147a1eb1": "Invitation code",
+  "0325345a208bc875": "Active",
+  "9665db9756ab802e": ["Expires ", ["date"]],
+  "c5e7db574c43a9be": "Viewer name",
+  "4bf78e450d71628b": "Verified email",
+  "29e2c57c7b62c347": "Contributor",
+  "7530bec2c4cc13fe": "Viewer",
+  "c0ae83aa9319dd56": "Thread access",
+  "92181a40839f3b9b": "Make private",
+  "82e51b23022c7c0d": "Owner",
+  "b700919b0b439148": "Online",
+  "0624ac668fdc5773": "Manage team",
+  "2763be595fdda7ff": "All threads",
+  "92c1458c98414f61": "Team hub offline. You can still make threads private.",
+  "77778bad196b035f": "Members",
+  "5381597596bd6b5b": "Could not sync team access. Refresh and try again.",
+  "0380e4945e21eaf8": "This thread is unavailable.",
+  "9e0e71048f2e77ca": "Archived",
+  "649ae3dfb5b52d29": "No threads found",
+  "58a56cb3f0905132": "Show more",
+  "f7a12bca9da6fc3e": "Save this machine key privately. It connects one host to this team.",
+  "8df4f4ee10587daa": "Send this code privately. It works once for 24 hours. Ask the viewer to open /team on this host over HTTPS.",
+  "b95f4196cd74e4c2": "Invite",
+  "a7d320b447a1049c": "Members must sign in with the invited email address.",
+  "c5b75808da137af5": "Anyone with the code can join and read all threads shared with the entire team.",
+  "581fe54d5d61dbe4": "Revoke access",
+  "00d53fdad1cd5516": "Allow prompt proposals with owner approval",
+  "da544f4e9f22555d": "Add device",
+  "e5a2b4f84c322aa7": "Sharing is paused while archived.",
+  "88a1fee2f9fb4c83": "Invite a viewer from Members first.",
+  "0a9fcdf11c66f3c8": "Includes future members.",
+  "eeee5d7774ba3519": "Viewers can read past and future prompts and replies. Check for secrets before sharing.",
+  "180bca957e435608": "Isolated agent",
+  "4e10b1419d6fd629": "One contributor can run prompts without review for up to 15 minutes. Stopping deletes the workspace.",
+  "ad468c823c4511c6": "Stop and revoke control",
+  "82071a0297eee530": "Grant control",
+  "84de495259c4c5f4": "Each machine chooses which threads to share. Disconnecting stops team access to that machine.",
+  "1415d421444d262c": "No pending proposals",
+  "e509ec9a6d7e083d": "This runs the exact text above with this thread’s current model and permissions.",
+  "b36194f7b8e8d7c6": "Approve and run",
+  "d2885f2027bf0c58": "No recent activity",
+  "0cf9c06830d49b2d": "Invitation code for first sign-in",
+  "363cc205a32170ba": "View threads",
+  "a5c510be6394cee8": "All threads",
+  "7e11663d5385e332": "Shared threads",
+  "6d9e35f578d63286": "User",
+  "9e7efc7aa9e65225": "Assistant",
+  "db885700167d6ece": "Search threads, machines or owners",
+  "77b412babfa42110": "All machines",
+  "63768719d95eedbc": "All owners",
+  "700f43c9c88215ac": "Any time",
+  "7cf8eee0d8aa5446": "Last 24 hours",
+  "1de9032a5496f9c2": "Last 7 days",
+  "41489e7d485c3042": "Last 30 days",
+  "d6aea0c65ecc78f6": "All statuses",
+  "ed039f3665c16776": "Propose a prompt",
+  "e7026983fbb8ca16": "Or ask the owner to run it on the original machine.",
+  "730b3108ff55ca71": "Open this page over HTTPS to join.",
+  "00c53bc43450bf10": "Shared threads",
+  "a6c4aa44b8938781": "New private thread",
+  "7130fa3bd04d26ed": "Invitation code or viewer token",
+  "ce1317f62e506df7": "Access unavailable. Check the host or ask for a new invitation.",
+  "4df32d3426af5f93": "Use your verified email address. Returning members can leave the code blank.",
+  "6f6d850bfce9575c": "Closing this tab or signing out may require a new invitation.",
+  "2070bc4b30eb76d3": "Could not load shared threads. Retrying…",
+  "cd6d3f5375934cf0": "Up to 50 recent messages. Text only.",
+  "d14eb8ed880741b9": "No threads have been shared with you yet.",
+  "9de6c932f57d708e": "Runs without review. Keep this thread open. Stopping deletes the workspace.",
+  "b6d17af843ccdca5": "Run in sandbox",
+  "fbd4906f467333d8": "Stop and release",
+  "d106acbd17b045e4": "Withdraw",
+  "0406b9527d69666e": "The owner must approve before anything runs.",
+  "79b5176faa512974": "Send for review",
+  "a79e1926bd1d6431": "Could not update the proposal. Refresh to check its status.",
   "9e415f0ae5ad30e1": "Provider update interrupted",
   "aed147971ae54e39": "Failed to copy",
   "6f1987ad33d55517": [["label"], " saturation and brightness"],
@@ -23080,6 +23210,7 @@
   "d5955ff43dc976f4": "Thread pop-out windows",
   "0419a86dcbff1088": "beta popout pop out detach floating standalone thread window",
   "1157f537c401b4c1": "Show subagents",
+  "553bea4c09015e84": "Share with team",
   "812a2837be6f89a7": "This thread has no subagents yet.",
   "af78759c2937cec5": "No subagents in this thread yet.",
   "9a471246c0b75e69": "Subagents",
@@ -23403,8 +23534,23 @@
   "a0a40e4f3b7652dd": [["label"], " entries"],
   "6bfbb7478e35f0f6": "dictionary",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" ", "via", " ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " ",
+        "via",
+        " ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Couldn't insert skill instructions. Choose a complete, readable local skill file.",
   "c626556267b04869": "Dictation wasn’t sent. Secure or remove the keys in the original draft, then send again.",
@@ -23428,11 +23574,21 @@
     " owner in Source control settings."
   ],
   "a21254b9f28477f8": [["label"], " account for ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Default (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Default (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Default",
   "9074ac3bf0bf490a": [
     "This login is no longer signed in, so ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " uses the default account."
   ],
   "4e1b110c75783939": "Clear override",

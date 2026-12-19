@@ -9301,7 +9301,11 @@
           [
             "term",
             "select",
-            { "cr": "change requesty", "mr": "merge requesty", "other": "pull requesty" }
+            {
+              "cr": "change requesty",
+              "mr": "merge requesty",
+              "other": "pull requesty"
+            }
           ]
         ],
         "many": [
@@ -9310,7 +9314,11 @@
           [
             "term",
             "select",
-            { "cr": "change requestów", "mr": "merge requestów", "other": "pull requestów" }
+            {
+              "cr": "change requestów",
+              "mr": "merge requestów",
+              "other": "pull requestów"
+            }
           ]
         ],
         "one": [
@@ -9319,7 +9327,11 @@
           [
             "term",
             "select",
-            { "cr": "change request", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -9328,7 +9340,11 @@
           [
             "term",
             "select",
-            { "cr": "change requesta", "mr": "merge requesta", "other": "pull requesta" }
+            {
+              "cr": "change requesta",
+              "mr": "merge requesta",
+              "other": "pull requesta"
+            }
           ]
         ]
       }
@@ -9596,6 +9612,7 @@
   "9d28d58651b90271": "Oznacz jako nieprzeczytane",
   "37217296b2d03faf": "Przenieś do projektu…",
   "73b1134b02efda15": "Kontynuuj na innym komputerze…",
+  "14591c71b95f8142": "Udostępnij zespołowi…",
   "be9c6f9e4e9bd781": "Przekształć w projekt",
   "662e3aee2fab6995": "Zachowanie automatycznego dokańczania",
   "b342eb56e62beedd": "Zgodnie z ustawieniami",
@@ -14757,7 +14774,17 @@
   "ec4bf0bce12d6b9c": "Podlinkowywanie...",
   "3e42814d5a07cf27": "Podlinkuj",
   "2fa87a620c5db1e0": "Podlinkuj pull requesta",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " chce scalić do ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " chce scalić do ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Nie udało się zapisać dostępu opiekuna",
   "0132728080519974": [
     "Nie udało się skopiować linku do ",
@@ -16610,7 +16637,14 @@
   "90084d8fffa782d8": "Powiązane przez Ciebie",
   "d7ed527e069220cf": "Utworzone z tego wątku",
   "8f6d43742110dd63": "Powiązane przez agenta",
-  "a3d03da7c8b9912e": ["powiązano", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "powiązano",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Znalezione w stacku",
   "edd5611a96a67013": "Odrzucone",
   "3d6039f3e56f6448": "Oczekiwanie na stan hosta",
@@ -17389,7 +17423,12 @@
     [
       "count",
       "plural",
-      { "few": "sekundy", "many": "sekund", "one": "sekunda", "other": "sekundy" }
+      {
+        "few": "sekundy",
+        "many": "sekund",
+        "one": "sekunda",
+        "other": "sekundy"
+      }
     ]
   ],
   "ec045fc4902f8611": "Interwał sprawdzania stanu dostawcy",
@@ -23769,6 +23808,87 @@
     ["version"],
     " ponownie z przycisku aktualizacji."
   ],
+  "d6e8df9bfad0424b": "Udostępnianie w zespole",
+  "1ae4f3cce84ced80": "Zaproś czytelników i wybierz wątki, które mogą czytać.",
+  "7cbb077c92b90863": "Członkowie",
+  "ca4c9a2f87404e30": "Maszyny",
+  "80eea8bf570080ab": "Przegląd",
+  "cf27c9e695d79cf0": "Cały zespół",
+  "9387d44459fe96ed": "Wybrane osoby",
+  "321d0410147a1eb1": "Kod zaproszenia",
+  "0325345a208bc875": "Aktywny",
+  "9665db9756ab802e": ["Wygasa ", ["date"]],
+  "c5e7db574c43a9be": "Nazwa czytelnika",
+  "4bf78e450d71628b": "Zweryfikowany e-mail",
+  "29e2c57c7b62c347": "Współtwórca",
+  "7530bec2c4cc13fe": "Czytelnik",
+  "c0ae83aa9319dd56": "Dostęp do wątku",
+  "92181a40839f3b9b": "Ustaw jako prywatny",
+  "82e51b23022c7c0d": "Właściciel",
+  "b700919b0b439148": "Online",
+  "0624ac668fdc5773": "Zarządzaj zespołem",
+  "2763be595fdda7ff": "Wszystkie wątki",
+  "92c1458c98414f61": "Serwer zespołu jest offline. Nadal możesz ustawić wątki jako prywatne.",
+  "77778bad196b035f": "Członkowie",
+  "5381597596bd6b5b": "Nie udało się zsynchronizować dostępu zespołu. Odśwież i spróbuj ponownie.",
+  "0380e4945e21eaf8": "Ten wątek jest niedostępny.",
+  "9e0e71048f2e77ca": "W archiwum",
+  "649ae3dfb5b52d29": "Nie znaleziono wątków",
+  "58a56cb3f0905132": "Pokaż więcej",
+  "f7a12bca9da6fc3e": "Zachowaj poufność klucza. Łączy on jeden host z tym zespołem.",
+  "8df4f4ee10587daa": "Wyślij kod prywatnie. Jest jednorazowy i ważny przez 24 godziny. Poproś czytelnika o otwarcie /team na tym hoście przez HTTPS.",
+  "b95f4196cd74e4c2": "Zaproś",
+  "a7d320b447a1049c": "Członkowie muszą zalogować się adresem e-mail z zaproszenia.",
+  "c5b75808da137af5": "Każdy, kto ma kod, może dołączyć i czytać wątki udostępnione całemu zespołowi.",
+  "581fe54d5d61dbe4": "Odbierz dostęp",
+  "00d53fdad1cd5516": "Pozwól proponować polecenia wymagające zgody właściciela",
+  "da544f4e9f22555d": "Dodaj urządzenie",
+  "e5a2b4f84c322aa7": "Udostępnianie jest wstrzymane na czas archiwizacji.",
+  "88a1fee2f9fb4c83": "Najpierw zaproś czytelnika w zakładce Członkowie.",
+  "0a9fcdf11c66f3c8": "Obejmuje przyszłych członków.",
+  "eeee5d7774ba3519": "Czytelnicy widzą wcześniejsze i przyszłe polecenia oraz odpowiedzi. Przed udostępnieniem sprawdź, czy nie zawierają poufnych danych.",
+  "180bca957e435608": "Izolowany agent",
+  "4e10b1419d6fd629": "Jeden współtwórca może uruchamiać polecenia bez zatwierdzenia przez maksymalnie 15 minut. Zatrzymanie usuwa obszar roboczy.",
+  "ad468c823c4511c6": "Zatrzymaj i odbierz kontrolę",
+  "82071a0297eee530": "Przekaż kontrolę",
+  "84de495259c4c5f4": "Każda maszyna wybiera udostępniane wątki. Po odłączeniu zespół traci dostęp do tej maszyny.",
+  "1415d421444d262c": "Brak oczekujących propozycji",
+  "e509ec9a6d7e083d": "Powyższy tekst zostanie wykonany bez zmian z bieżącym modelem i uprawnieniami wątku.",
+  "b36194f7b8e8d7c6": "Zatwierdź i uruchom",
+  "d2885f2027bf0c58": "Brak ostatniej aktywności",
+  "0cf9c06830d49b2d": "Kod zaproszenia do pierwszego logowania",
+  "363cc205a32170ba": "Zobacz wątki",
+  "a5c510be6394cee8": "Wszystkie wątki",
+  "7e11663d5385e332": "Udostępnione wątki",
+  "6d9e35f578d63286": "Użytkownik",
+  "9e7efc7aa9e65225": "Asystent",
+  "db885700167d6ece": "Szukaj wątków, maszyn lub właścicieli",
+  "77b412babfa42110": "Wszystkie maszyny",
+  "63768719d95eedbc": "Wszyscy właściciele",
+  "700f43c9c88215ac": "Dowolny okres",
+  "7cf8eee0d8aa5446": "Ostatnie 24 godziny",
+  "1de9032a5496f9c2": "Ostatnie 7 dni",
+  "41489e7d485c3042": "Ostatnie 30 dni",
+  "d6aea0c65ecc78f6": "Wszystkie stany",
+  "ed039f3665c16776": "Zaproponuj polecenie",
+  "e7026983fbb8ca16": "Możesz też poprosić właściciela o uruchomienie na oryginalnej maszynie.",
+  "730b3108ff55ca71": "Aby dołączyć, otwórz tę stronę przez HTTPS.",
+  "00c53bc43450bf10": "Udostępnione wątki",
+  "a6c4aa44b8938781": "Nowy prywatny wątek",
+  "7130fa3bd04d26ed": "Kod zaproszenia lub token odczytu",
+  "ce1317f62e506df7": "Brak dostępu. Sprawdź host lub poproś o nowe zaproszenie.",
+  "4df32d3426af5f93": "Użyj zweryfikowanego adresu e-mail. Obecni członkowie mogą pominąć kod.",
+  "6f6d850bfce9575c": "Po zamknięciu karty lub wylogowaniu może być potrzebne nowe zaproszenie.",
+  "2070bc4b30eb76d3": "Nie udało się wczytać udostępnionych wątków. Ponawianie…",
+  "cd6d3f5375934cf0": "Do 50 ostatnich wiadomości. Tylko tekst.",
+  "d14eb8ed880741b9": "Nie udostępniono Ci jeszcze żadnych wątków.",
+  "9de6c932f57d708e": "Uruchamianie bez zatwierdzenia. Pozostaw ten wątek otwarty. Zatrzymanie usuwa obszar roboczy.",
+  "b6d17af843ccdca5": "Uruchom w piaskownicy",
+  "fbd4906f467333d8": "Zatrzymaj i oddaj kontrolę",
+  "d106acbd17b045e4": "Wycofaj",
+  "0406b9527d69666e": "Przed uruchomieniem wymagana jest zgoda właściciela.",
+  "79b5176faa512974": "Wyślij do oceny",
+  "a79e1926bd1d6431": "Nie udało się zaktualizować propozycji. Odśwież, aby sprawdzić jej stan.",
   "9e415f0ae5ad30e1": "Aktualizacja dostawcy przerwana",
   "aed147971ae54e39": "Nie udało się skopiować",
   "6f1987ad33d55517": ["Nasycenie i jasność: ", ["label"]],
@@ -25061,6 +25181,7 @@
   "d5955ff43dc976f4": "Osobne okna wątków",
   "0419a86dcbff1088": "beta popout odłącz pływające osobne wątek okno",
   "1157f537c401b4c1": "Pokaż subagentów",
+  "553bea4c09015e84": "Udostępnij zespołowi",
   "812a2837be6f89a7": "Ten wątek nie ma jeszcze żadnych subagentów.",
   "af78759c2937cec5": "W tym wątku nie ma jeszcze subagentów.",
   "9a471246c0b75e69": "Subagenci",
@@ -25414,8 +25535,21 @@
   "a0a40e4f3b7652dd": [["label"], ": wpisy"],
   "6bfbb7478e35f0f6": "słownik",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" przez ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " przez ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Nie udało się wstawić instrukcji umiejętności. Wybierz kompletny, czytelny lokalny plik umiejętności.",
   "c626556267b04869": "Nie wysłano podyktowanej wiadomości. Zabezpiecz lub usuń klucze w pierwotnej wersji roboczej i wyślij ponownie.",
@@ -25439,11 +25573,21 @@
     " w ustawieniach Kontroli wersji."
   ],
   "a21254b9f28477f8": ["Konto ", ["label"], " dla ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Domyślne (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Domyślne (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Domyślne",
   "9074ac3bf0bf490a": [
     "Ten login nie jest już zalogowany, więc ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " używa konta domyślnego."
   ],
   "4e1b110c75783939": "Usuń nadpisanie",

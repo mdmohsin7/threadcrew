@@ -8403,7 +8403,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitud de cambios", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "solicitud de cambios",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8412,7 +8416,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitudes de cambios", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "solicitudes de cambios",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -8672,6 +8680,7 @@
   "9d28d58651b90271": "Marcar como no leído",
   "37217296b2d03faf": "Mover a un proyecto…",
   "73b1134b02efda15": "Continuar en otra máquina…",
+  "14591c71b95f8142": "Compartir con el equipo…",
   "be9c6f9e4e9bd781": "Convertir en proyecto",
   "662e3aee2fab6995": "Resolución automática",
   "b342eb56e62beedd": "Según los ajustes",
@@ -13613,7 +13622,17 @@
   "ec4bf0bce12d6b9c": "Vinculando...",
   "3e42814d5a07cf27": "Vincular",
   "2fa87a620c5db1e0": "Vincular pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " quiere fusionar en ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " quiere fusionar en ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "No se pudo guardar el acceso de los mantenedores",
   "0132728080519974": [
     "No se pudo copiar el enlace de la ",
@@ -15270,7 +15289,14 @@
   "90084d8fffa782d8": "Vinculada por ti",
   "d7ed527e069220cf": "Creada desde este hilo",
   "8f6d43742110dd63": "Vinculada por el agente",
-  "a3d03da7c8b9912e": ["vinculada", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "vinculada",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Encontrada en la pila",
   "edd5611a96a67013": "Descartada",
   "3d6039f3e56f6448": "Esperando el estado del host",
@@ -15303,10 +15329,24 @@
   "5f029a6440de2840": "Elementos vinculados no disponibles",
   "f4c3f09d10b451b3": "El entorno del hilo no está disponible.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " vinculada"], "other": [["count"], " vinculadas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vinculada"],
+        "other": [["count"], " vinculadas"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " abierta"], "other": [["count"], " abiertas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " abierta"],
+        "other": [["count"], " abiertas"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Siguiendo: el agente se activa cuando terminan las comprobaciones, alguien comenta o la rama tiene conflictos",
   "15a560968264b0ed": "Abrir",
@@ -15999,7 +16039,16 @@
   "e05df18a60c4310e": "Política compartida",
   "1a242d5421628927": "Controla si el trabajo en segundo plano puede ejecutarse cuando vence un intervalo suscrito.",
   "77fdf9a4e5c0285d": "Actualiza en segundo plano el estado de las ramas remotas.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "segundo",
+        "other": "segundos"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalo de estado de los proveedores",
   "bae66b38e31db722": "Actualiza la disponibilidad, las versiones y el estado de autenticación de los proveedores. Las actualizaciones del catálogo de modelos siguen a las comprobaciones de actualización de proveedores.",
   "4105164e21ea3baf": "Monitor de energía del host",
@@ -22075,6 +22124,87 @@
     ["version"],
     " desde el botón de actualizar."
   ],
+  "d6e8df9bfad0424b": "Compartir en equipo",
+  "1ae4f3cce84ced80": "Invita a lectores y elige qué hilos pueden leer.",
+  "7cbb077c92b90863": "Miembros",
+  "ca4c9a2f87404e30": "Equipos",
+  "80eea8bf570080ab": "Revisar",
+  "cf27c9e695d79cf0": "Todo el equipo",
+  "9387d44459fe96ed": "Personas seleccionadas",
+  "321d0410147a1eb1": "Código de invitación",
+  "0325345a208bc875": "Activo",
+  "9665db9756ab802e": ["Caduca el ", ["date"]],
+  "c5e7db574c43a9be": "Nombre del lector",
+  "4bf78e450d71628b": "Correo verificado",
+  "29e2c57c7b62c347": "Colaborador",
+  "7530bec2c4cc13fe": "Lector",
+  "c0ae83aa9319dd56": "Acceso al hilo",
+  "92181a40839f3b9b": "Hacer privado",
+  "82e51b23022c7c0d": "Propietario",
+  "b700919b0b439148": "En línea",
+  "0624ac668fdc5773": "Gestionar equipo",
+  "2763be595fdda7ff": "Todos los hilos",
+  "92c1458c98414f61": "El servidor del equipo está desconectado. Aún puedes hacer privados los hilos.",
+  "77778bad196b035f": "Miembros",
+  "5381597596bd6b5b": "No se pudo sincronizar el acceso del equipo. Actualiza e inténtalo de nuevo.",
+  "0380e4945e21eaf8": "Este hilo no está disponible.",
+  "9e0e71048f2e77ca": "Archivado",
+  "649ae3dfb5b52d29": "No se encontraron hilos",
+  "58a56cb3f0905132": "Mostrar más",
+  "f7a12bca9da6fc3e": "Guarda esta clave en privado. Conecta una máquina a este equipo.",
+  "8df4f4ee10587daa": "Envía este código en privado. Se puede usar una vez en 24 horas. Pide al lector que abra /team en este servidor mediante HTTPS.",
+  "b95f4196cd74e4c2": "Invitar",
+  "a7d320b447a1049c": "Los miembros deben iniciar sesión con el correo de la invitación.",
+  "c5b75808da137af5": "Cualquiera con el código puede unirse y leer todos los hilos compartidos con todo el equipo.",
+  "581fe54d5d61dbe4": "Revocar acceso",
+  "00d53fdad1cd5516": "Permitir propuestas de mensajes con aprobación del propietario",
+  "da544f4e9f22555d": "Añadir dispositivo",
+  "e5a2b4f84c322aa7": "El hilo deja de compartirse mientras está archivado.",
+  "88a1fee2f9fb4c83": "Primero invita a un lector desde Miembros.",
+  "0a9fcdf11c66f3c8": "Incluye a los futuros miembros.",
+  "eeee5d7774ba3519": "Los lectores pueden leer solicitudes y respuestas pasadas y futuras. Comprueba que no haya secretos antes de compartir.",
+  "180bca957e435608": "Agente aislado",
+  "4e10b1419d6fd629": "Un colaborador puede ejecutar instrucciones sin revisión durante 15 minutos como máximo. Al detener el agente se borra el espacio de trabajo.",
+  "ad468c823c4511c6": "Detener y revocar el control",
+  "82071a0297eee530": "Dar el control",
+  "84de495259c4c5f4": "Cada máquina elige qué hilos comparte. Al desconectarla, el equipo pierde el acceso a ella.",
+  "1415d421444d262c": "No hay propuestas pendientes",
+  "e509ec9a6d7e083d": "Se ejecutará el texto exacto de arriba con el modelo y los permisos actuales de este hilo.",
+  "b36194f7b8e8d7c6": "Aprobar y ejecutar",
+  "d2885f2027bf0c58": "Sin actividad reciente",
+  "0cf9c06830d49b2d": "Código de invitación para el primer inicio de sesión",
+  "363cc205a32170ba": "Ver hilos",
+  "a5c510be6394cee8": "Todos los hilos",
+  "7e11663d5385e332": "Hilos compartidos",
+  "6d9e35f578d63286": "Usuario",
+  "9e7efc7aa9e65225": "Asistente",
+  "db885700167d6ece": "Buscar hilos, máquinas o propietarios",
+  "77b412babfa42110": "Todas las máquinas",
+  "63768719d95eedbc": "Todos los propietarios",
+  "700f43c9c88215ac": "Cualquier fecha",
+  "7cf8eee0d8aa5446": "Últimas 24 horas",
+  "1de9032a5496f9c2": "Últimos 7 días",
+  "41489e7d485c3042": "Últimos 30 días",
+  "d6aea0c65ecc78f6": "Todos los estados",
+  "ed039f3665c16776": "Proponer un mensaje",
+  "e7026983fbb8ca16": "O pide al propietario que lo ejecute en la máquina original.",
+  "730b3108ff55ca71": "Abre esta página mediante HTTPS para unirte.",
+  "00c53bc43450bf10": "Hilos compartidos",
+  "a6c4aa44b8938781": "Nuevo hilo privado",
+  "7130fa3bd04d26ed": "Código de invitación o token de lectura",
+  "ce1317f62e506df7": "Acceso no disponible. Comprueba el servidor o pide otra invitación.",
+  "4df32d3426af5f93": "Usa tu correo verificado. Si ya eres miembro, puedes dejar el código en blanco.",
+  "6f6d850bfce9575c": "Si cierras esta pestaña o la sesión, podrías necesitar otra invitación.",
+  "2070bc4b30eb76d3": "No se pudieron cargar los hilos compartidos. Reintentando…",
+  "cd6d3f5375934cf0": "Hasta 50 mensajes recientes. Solo texto.",
+  "d14eb8ed880741b9": "Aún no han compartido hilos contigo.",
+  "9de6c932f57d708e": "Se ejecuta sin revisión. Mantén el hilo abierto. Al detener el agente se borra el espacio de trabajo.",
+  "b6d17af843ccdca5": "Ejecutar en entorno aislado",
+  "fbd4906f467333d8": "Detener y ceder el control",
+  "d106acbd17b045e4": "Retirar",
+  "0406b9527d69666e": "El propietario debe aprobar la propuesta antes de ejecutarla.",
+  "79b5176faa512974": "Enviar a revisión",
+  "a79e1926bd1d6431": "No se pudo actualizar la propuesta. Actualiza para consultar su estado.",
   "9e415f0ae5ad30e1": "Actualización del proveedor interrumpida",
   "aed147971ae54e39": "No se pudo copiar",
   "6f1987ad33d55517": ["Saturación y brillo de ", ["label"]],
@@ -23377,6 +23507,7 @@
   "d5955ff43dc976f4": "Ventanas emergentes de hilos",
   "0419a86dcbff1088": "beta popout emergente separar flotante independiente hilo ventana",
   "1157f537c401b4c1": "Mostrar subagentes",
+  "553bea4c09015e84": "Compartir con el equipo",
   "812a2837be6f89a7": "Este hilo aún no tiene subagentes.",
   "af78759c2937cec5": "Aún no hay subagentes en este hilo.",
   "9a471246c0b75e69": "Subagentes",
@@ -23711,8 +23842,21 @@
   "a0a40e4f3b7652dd": ["Entradas del ", ["label"]],
   "6bfbb7478e35f0f6": "diccionario",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" a través de ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " a través de ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "No se pudieron insertar las instrucciones de la habilidad. Elige un archivo de habilidad local completo y legible.",
   "c626556267b04869": "No se envió el dictado. Guarda de forma segura o elimina las claves del borrador original y vuelve a enviarlo.",
@@ -23736,11 +23880,21 @@
     " en la configuración de Control de versiones."
   ],
   "a21254b9f28477f8": ["Cuenta de ", ["label"], " para ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Predeterminada (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Predeterminada (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Predeterminada",
   "9074ac3bf0bf490a": [
     "Este inicio de sesión ya no está activo, así que ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " usa la cuenta predeterminada."
   ],
   "4e1b110c75783939": "Quitar anulación",

@@ -14311,5 +14311,8 @@
   "1200e62a6d540c14": [["hop"], " · Not checked"],
   "35191466396e93e0": ["+", ["percent"], "% now"],
   "eb1790e015a8b351": ["+", ["percent"], "% Resets momentarily"],
-  "8e371011c030c973": ["+", ["percent"], "% in ", ["duration"]]
+  "8e371011c030c973": ["+", ["percent"], "% in ", ["duration"]],
+  "9bb1f80eda8657fb": "Enter the HTTPS address ending in /team. Enter your invitation on the next screen.",
+  "1300b1d60952c0f9": "Open shared threads",
+  "7e11663d5385e332": "Shared threads"
 }
