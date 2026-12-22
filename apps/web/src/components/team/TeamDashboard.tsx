@@ -1,14 +1,16 @@
 import { useAtomValue } from "@effect/atom-react";
 import type {
   EnvironmentId,
+  TeamAction,
   TeamAdminCommand,
   TeamAdminResult,
   TeamDashboard,
   ThreadId,
 } from "@t3tools/contracts";
-import { T, useGT } from "gt-react";
+import { msg, T, useGT, useMessages } from "gt-react";
 import { ArrowLeftIcon, CopyIcon, LockKeyholeIcon, RefreshCwIcon, UsersIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import type { MessageResolver } from "~/i18n/messages";
 import { useScratchProject } from "~/hooks/useScratchProject";
 import { SharedThreads } from "./TeamViewer";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
@@ -41,7 +43,7 @@ export function TeamSettings({ environmentId }: { environmentId: EnvironmentId }
     <>
       <SettingsRow
         title={gt`Team sharing`}
-        description={gt`Invite viewers and choose which threads they can read.`}
+        description={gt`Invite people and manage what they can open.`}
         control={
           <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
             <UsersIcon />
@@ -100,6 +102,10 @@ function TeamDialog({
   );
 }
 
+const TABS = ["threads", "members", "hosts", "review", "audit"] as const;
+type Tab = (typeof TABS)[number];
+const FULL_ACCESS_TABS: readonly Tab[] = ["members", "audit"];
+
 type Member = TeamDashboard["members"][number];
 type Item = TeamDashboard["threads"][number];
 type Share = TeamDashboard["shares"][number];
@@ -125,7 +131,7 @@ export function Dashboard({
   const [failed, setFailed] = useState(false);
   const [threadId, setThread] = useState(initialThread);
   const [feed, setFeed] = useState(false);
-  const [tab, setTab] = useState<"threads" | "members" | "hosts" | "review" | "audit">("threads");
+  const [tab, setTab] = useState<Tab>("threads");
   const [invite, setInvite] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(40);
@@ -159,10 +165,14 @@ export function Dashboard({
       return;
     }
     if ("key" in result) setInvite(result.key);
-    if ("invite" in result) setInvite(result.invite);
+    // With full access and email sign-in, the invited address is all a member needs.
+    if ("invite" in result && !(data?.fullAccess && data.oidc)) setInvite(result.invite);
     if (input.type === "share") setThread(undefined);
     await refresh();
   };
+  const fullAccess = data?.fullAccess === true;
+  const tabs = fullAccess ? FULL_ACCESS_TABS : TABS;
+  const activeTab = tabs.includes(tab) ? tab : "members";
   const current = data?.threads.find((t) => t.threadId === threadId);
   const grants = new Map<ThreadId, Share[]>();
   for (const grant of data?.shares ?? []) {
@@ -181,7 +191,9 @@ export function Dashboard({
     >
       <DialogPopup className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{threadId ? gt`Share with team` : gt`Team sharing`}</DialogTitle>
+          <DialogTitle>
+            {threadId ? gt`Share with team` : fullAccess ? gt`Team` : gt`Team sharing`}
+          </DialogTitle>
           <DialogDescription>{host}</DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -215,13 +227,13 @@ export function Dashboard({
                   </Button>
                 ) : (
                   <div className="flex flex-wrap items-center gap-1">
-                    {(["threads", "members", "hosts", "review", "audit"] as const).map((item) =>
+                    {tabs.map((item) =>
                       data?.satellite && item === "hosts" ? null : (
                         <Button
                           key={item}
                           size="sm"
-                          variant={tab === item ? "secondary" : "ghost"}
-                          aria-pressed={tab === item}
+                          variant={activeTab === item ? "secondary" : "ghost"}
+                          aria-pressed={activeTab === item}
                           disabled={busy}
                           onClick={() => {
                             setTab(item);
@@ -281,7 +293,11 @@ export function Dashboard({
               {invite && <Invitation code={invite} dismiss={() => setInvite(null)} />}
               {data &&
                 (threadId ? (
-                  current ? (
+                  fullAccess ? (
+                    <p>
+                      <T>Everyone on the team can already open this thread.</T>
+                    </p>
+                  ) : current ? (
                     <Audience
                       key={JSON.stringify([threadId, grants.get(threadId), data.members])}
                       onInvite={() => {
@@ -301,18 +317,18 @@ export function Dashboard({
                       <T>This thread is unavailable.</T>
                     </p>
                   )
-                ) : tab === "members" ? (
+                ) : activeTab === "members" ? (
                   <Members
                     data={data}
                     members={data.members}
                     busy={busy || !!invite}
                     change={change}
                   />
-                ) : tab === "hosts" ? (
+                ) : activeTab === "hosts" ? (
                   <Machines data={data} busy={busy || !!invite} change={change} />
-                ) : tab === "review" ? (
+                ) : activeTab === "review" ? (
                   <Review data={data} busy={busy} change={change} />
-                ) : tab === "audit" ? (
+                ) : activeTab === "audit" ? (
                   <Activity data={data} />
                 ) : (
                   <>
@@ -482,8 +498,8 @@ function Members({ members, busy, change, data }: Controls & { data: TeamDashboa
               maxLength={60}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder={gt`Viewer name`}
-              aria-label={gt`Viewer name`}
+              placeholder={data.fullAccess ? gt`Name` : gt`Viewer name`}
+              aria-label={data.fullAccess ? gt`Name` : gt`Viewer name`}
             />
           </div>
           {data.oidc && (
@@ -505,7 +521,12 @@ function Members({ members, busy, change, data }: Controls & { data: TeamDashboa
       )}
       {!data.satellite && (
         <p className="text-xs text-muted-foreground">
-          {data.oidc ? (
+          {data.fullAccess ? (
+            <T>
+              Members can open every thread and project here, run agents and manage the team.
+              Removing someone signs out all their devices.
+            </T>
+          ) : data.oidc ? (
             <T>Members must sign in with the invited email address.</T>
           ) : (
             <T>Anyone with the code can join and read all threads shared with the entire team.</T>
@@ -541,7 +562,17 @@ function Members({ members, busy, change, data }: Controls & { data: TeamDashboa
                   <T>Remove</T>
                 </Button>
               ))}
-            {!data.satellite && (
+            {data.fullAccess && !data.oidc && member.status === "active" && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                onClick={() => void change({ type: "device", memberId: member.memberId })}
+              >
+                <T>Add device</T>
+              </Button>
+            )}
+            {!data.satellite && !data.fullAccess && (
               <details className="w-full text-xs text-muted-foreground">
                 <summary className="cursor-pointer">
                   {member.contributor ? gt`Contributor` : gt`Viewer`} · {gt`Devices`}
@@ -982,7 +1013,53 @@ function Review({ data, busy, change }: PanelProps) {
   );
 }
 
+function actionLabel(action: TeamAction, resolve: MessageResolver) {
+  switch (action) {
+    case "started":
+      return resolve(msg("started a thread"));
+    case "prompted":
+      return resolve(msg("sent a prompt"));
+    case "plan-approved":
+      return resolve(msg("approved the plan"));
+    case "approved":
+      return resolve(msg("approved a request"));
+    case "declined":
+      return resolve(msg("declined a request"));
+    case "answered":
+      return resolve(msg("answered a question"));
+    case "stopped":
+      return resolve(msg("stopped the agent"));
+    case "reverted":
+      return resolve(msg("reverted to an earlier point"));
+    case "archived":
+      return resolve(msg("archived the thread"));
+    case "deleted":
+      return resolve(msg("deleted the thread"));
+  }
+}
+
 function Activity({ data }: { data: TeamDashboard }) {
+  const m = useMessages();
+  if (data.fullAccess && data.actions?.length)
+    return (
+      <div className="divide-y divide-border">
+        {data.actions.map((event) => (
+          <div key={event.seq} className="py-2">
+            <div className="flex justify-between gap-2">
+              <span className="min-w-0 truncate">
+                <span className="font-medium">{event.actor}</span> · {actionLabel(event.action, m)}
+              </span>
+              <time className="shrink-0 text-xs text-muted-foreground">
+                {new Date(event.at).toLocaleString()}
+              </time>
+            </div>
+            <p className="truncate text-xs text-muted-foreground select-text">
+              {event.title ?? event.threadId}
+            </p>
+          </div>
+        ))}
+      </div>
+    );
   return (
     <div className="divide-y divide-border">
       {data.audit.map((event) => (

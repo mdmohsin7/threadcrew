@@ -27,6 +27,7 @@ import {
   useEnvironments,
   usePrimaryEnvironment,
 } from "../state/environments";
+import { useWorkspaces } from "../state/workspaces";
 import { expectsPrimaryEnvironment, useEnvironmentShellHasSnapshot } from "../state/shell";
 
 const PRIMARY_STARTUP_TIMEOUT_MS = 5_000;
@@ -45,6 +46,7 @@ function ChatIndexRouteView() {
 
 function IndexDraftLanding() {
   const projects = useProjects();
+  const { excludedEnvironmentIds } = useWorkspaces();
   const threads = useVisibleThreadShells();
   const bootstrapped = useAllEnvironmentShellsBootstrapped();
   const primary = usePrimaryEnvironment();
@@ -70,7 +72,9 @@ function IndexDraftLanding() {
   const timedOut = useDeadlinePassed(waitingForPrimary ? deadline : null);
 
   const recentProjects = sortScopedProjectsForSidebar(
-    projects.filter((project) => project.archivedAt == null),
+    projects.filter(
+      (project) => project.archivedAt == null && !excludedEnvironmentIds.has(project.environmentId),
+    ),
     threads,
     "updated_at",
   );

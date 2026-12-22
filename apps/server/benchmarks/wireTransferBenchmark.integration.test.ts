@@ -97,6 +97,7 @@ import * as ProjectionStore from "../src/orchestration-v2/ProjectionStore.ts";
 import * as ProcessRunner from "../src/processRunner.ts";
 import * as PullRequestHttp from "../src/pullRequest/http.ts";
 import * as ServerLifecycleEvents from "../src/serverLifecycleEvents.ts";
+import * as TeamSharing from "../src/team/TeamSharing.ts";
 import * as TerminalManager from "../src/terminal/Manager.ts";
 import * as VcsStatusBroadcaster from "../src/vcs/VcsStatusBroadcaster.ts";
 import * as Ws from "../src/ws.ts";
@@ -1002,7 +1003,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
               Ws.layerOrchestrationDispatchWsRpc({
                 currentSession: connection.session,
                 clientAnalyticsProps: connection.clientAnalyticsProps,
-              }),
+              }).pipe(Layer.provide(TeamSharing.serverLayer)),
               Ws.layerVcsStatusAndWorkspaceWsRpc,
               Ws.layerTerminalWsRpc,
             ),

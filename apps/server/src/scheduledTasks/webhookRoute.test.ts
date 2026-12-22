@@ -9,6 +9,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Stream from "effect/Stream";
 import * as Etag from "effect/http/Etag";
 import * as HttpPlatform from "effect/http/HttpPlatform";
 import * as HttpRouter from "effect/http/HttpRouter";
@@ -27,6 +28,7 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { CLOUD_MINT_PUBLIC_KEY, RELAY_ISSUER_SECRET } from "../cloud/config.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
+import * as FeedbackInbox from "../feedbackInbox/FeedbackInbox.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as Workflows from "../workflows/Workflows.ts";
@@ -130,6 +132,16 @@ const makeWebhookRouteHarness = (
       }),
     );
 
+    const layerFeedbackInbox = Layer.succeed(
+      FeedbackInbox.FeedbackInbox,
+      FeedbackInbox.FeedbackInbox.of({
+        subscribe: () => Stream.empty,
+        read: () => Effect.succeed({ text: "" }),
+        update: () => Effect.succeed({}),
+        deliver: ({ token }) => Effect.succeed(token === "tok" ? "accepted" : "not_found"),
+      }),
+    );
+
     const seedContext = yield* Layer.build(Layer.mergeAll(layerSecretStore, layerEnvironment)).pipe(
       Effect.orDie,
     );
@@ -144,7 +156,7 @@ const makeWebhookRouteHarness = (
       Layer.provide(WebhookRoute.layer),
       Layer.provide(RelayDeliveryProof.layer),
       Layer.provide(layerObservedScheduledTasks),
-      Layer.provide(Layer.mergeAll(layerWorkflows, ManagedPolicy.layerTest())),
+      Layer.provide(Layer.mergeAll(layerWorkflows, ManagedPolicy.layerTest(), layerFeedbackInbox)),
       Layer.provide(Layer.succeed(ServerSecretStore.ServerSecretStore, secretStore)),
       Layer.provide(Layer.succeed(ServerEnvironment.ServerEnvironment, env)),
       Layer.provide(

@@ -23,6 +23,7 @@ import * as Stream from "effect/Stream";
 import * as ServerConfig from "../config.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
+import * as ProjectCredentials from "../projectCredentials/ProjectCredentials.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
@@ -166,6 +167,7 @@ const layerWithPolicy = (
   RuntimePolicy.layerFromProjectStore.pipe(
     Layer.provide(ServerSettings.layerTest(options?.settings ?? {}, policy)),
     Layer.provide(options?.agentEnvironment ?? AgentSourceControlEnvironment.layerNone),
+    Layer.provide(ProjectCredentials.layerNone),
     Layer.provide(options?.workspaceFolders ?? layerWorkspaceFoldersTest()),
     Layer.provide(
       Layer.succeed(ProviderInstanceRegistry.ProviderInstanceRegistry, {

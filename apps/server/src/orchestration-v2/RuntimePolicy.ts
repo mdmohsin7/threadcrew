@@ -3,6 +3,7 @@ import {
   managedRuntimeModeCeilingMessage,
   ModelSelection,
   OrchestrationV2AppThread,
+  ProjectCredentialsError,
   ProjectId,
   ProviderInstanceId,
   RuntimeMode,
@@ -16,6 +17,7 @@ import * as Schema from "effect/Schema";
 
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import * as ProjectCredentials from "../projectCredentials/ProjectCredentials.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as AgentSourceControlEnvironment from "../sourceControl/AgentSourceControlEnvironment.ts";
 import * as WorkspaceFolders from "../workspace/WorkspaceFolders.ts";
@@ -58,6 +60,7 @@ export const isRuntimePolicyAboveCeilingError = Schema.is(RuntimePolicyAboveCeil
 export const RuntimePolicyV2Error = Schema.Union([
   RuntimePolicyResolveError,
   RuntimePolicyAboveCeilingError,
+  ProjectCredentialsError,
 ]);
 export type RuntimePolicyV2Error = typeof RuntimePolicyV2Error.Type;
 
@@ -138,11 +141,13 @@ export const layerFromProjectStore: Layer.Layer<
   | ServerSettings.ServerSettingsService
   | WorkspaceFolders.WorkspaceFolders
   | AgentSourceControlEnvironment.AgentSourceControlEnvironment
+  | ProjectCredentials.ProjectCredentials
 > = Layer.effect(
   RuntimePolicyV2,
   Effect.gen(function* () {
     const projects = yield* ProjectStore.ProjectStoreV2;
     const agentEnvironment = yield* AgentSourceControlEnvironment.AgentSourceControlEnvironment;
+    const credentials = yield* ProjectCredentials.ProjectCredentials;
     const workspaceFolders = yield* WorkspaceFolders.WorkspaceFolders;
     const providerInstances = yield* ProviderInstanceRegistry.ProviderInstanceRegistry;
     // The same ceiling the orchestrator enforces, fixed for the server's life.
@@ -212,7 +217,10 @@ export const layerFromProjectStore: Layer.Layer<
           ),
           Effect.orElseSucceed(() => false),
         );
-        const environment = instanceSetsToken ? {} : yield* agentEnvironment.forCheckout(cwd);
+        const environment = {
+          ...(instanceSetsToken ? {} : yield* agentEnvironment.forCheckout(cwd)),
+          ...(yield* credentials.forProject(input.thread.projectId)),
+        };
         return ProviderAdapter.ProviderAdapterRuntimePolicy.make({
           ...policy,
           ...(workspace === undefined || workspace.folders.length === 0 ? {} : { workspace }),

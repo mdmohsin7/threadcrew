@@ -535,6 +535,7 @@ export const layer = HttpApiBuilder.group(
             return yield* serverAuth.issuePairingCredential(
               args.payload,
               bindToSessionKey ? session.proofKeyThumbprint : undefined,
+              session.subject,
             );
           },
           Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>

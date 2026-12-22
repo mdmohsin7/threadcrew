@@ -1129,13 +1129,17 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     props.wokeAt,
     gt,
   );
-  const shouldRecede = shouldRecedeThreadListRow({
-    status,
-    isUnread,
-    isWoke,
-    isActive: props.isActive,
-    isSelected,
-  });
+  const inFolderRow = variant === "folder" || variant === "folder-multiline";
+  // Under a project title only idle rows step back, so the busy ones stand out.
+  const shouldRecede =
+    !(inFolderRow && topStatus !== null) &&
+    shouldRecedeThreadListRow({
+      status,
+      isUnread,
+      isWoke,
+      isActive: props.isActive,
+      isSelected,
+    });
   const isWokeStatus = topStatus?.icon === "woke";
 
   const branchMismatch = resolveLocalCheckoutBranchMismatch({
@@ -1876,19 +1880,18 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   if (variant !== "card") {
     const outline = variant === "outline";
     const multiline = variant === "folder-multiline" || outline;
-    const inFolder = variant === "folder" || multiline;
-    // content-visibility clips a box's contents to that box, and an outline row's connector crosses
-    // the 1px gap above the row. So an outline row skips its surface, not the whole item. The hint
+    // Rows under a heading hang off it with a connector.
+    const nested = outline || inFolderRow;
+    // content-visibility clips a box's contents to that box, and a nested row's connector crosses
+    // the 1px gap above the row. So a nested row skips its surface, not the whole item. The hint
     // sizes the content box, so the surface's hint leaves out its own block padding.
     const skipOffscreenClassName = cn(
       "[content-visibility:auto]",
-      metaLine !== null && multiline
-        ? outline
+      !multiline
+        ? "[contain-intrinsic-size:auto_--spacing(9)]"
+        : metaLine !== null
           ? "[contain-intrinsic-size:auto_--spacing(10.5)]"
-          : "[contain-intrinsic-size:auto_--spacing(13.5)]"
-        : outline
-          ? "[contain-intrinsic-size:auto_--spacing(6)]"
-          : "[contain-intrinsic-size:auto_--spacing(9)]",
+          : "[contain-intrinsic-size:auto_--spacing(6)]",
     );
     // Outline rows show no time, so the hover controls take their own room instead of covering
     // the traits at the end of the line.
@@ -1906,12 +1909,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         {...(fileDropHandlers ?? {})}
         className={cn(
           "list-none",
-          !outline && skipOffscreenClassName,
+          !nested && skipOffscreenClassName,
           sortable?.isDragging && "relative z-20",
           props.followsGroupDrag && "z-20 bg-sidebar",
           // A dragged row sits at the depth the drop gives it.
           (props.dragInGroup ?? outline) && "ps-5",
-          outline && "relative",
+          inFolderRow && "ps-7",
+          nested && "relative",
           // A thread dragged on its own can land in another group, so it drops its tint.
           outline &&
             props.groupTint &&
@@ -1923,13 +1927,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             ),
         )}
       >
-        {outline && props.dragInGroup !== false ? (
+        {nested && props.dragInGroup !== false ? (
           // One opacity group: the rail and the branch share pixels where they meet, and two
           // translucent lines add up there. It ends at the row surface.
           <span
             aria-hidden
             className={cn(
-              "pointer-events-none absolute start-3 -top-px bottom-0 w-2",
+              "pointer-events-none absolute -top-px bottom-0",
+              // A folder's rail drops from the middle of the project's icon.
+              inFolderRow ? "start-4.5 w-2.5" : "start-3 w-2",
               "text-sidebar-foreground",
               props.activeGroup ? "opacity-40" : "opacity-20",
             )}
@@ -1954,21 +1960,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               aria-label={accessibility.label}
               aria-current={accessibility.current}
               data-testid={
-                outline
-                  ? "sidebar-row-outline"
-                  : inFolder
-                    ? "sidebar-row-folder"
-                    : "sidebar-row-slim"
+                outline ? "sidebar-row-outline" : nested ? "sidebar-row-folder" : "sidebar-row-slim"
               }
               aria-busy={isRegeneratingTitle || undefined}
               className={cn(
                 rowSurfaceClassName,
-                outline && skipOffscreenClassName,
+                nested && skipOffscreenClassName,
                 multiline
                   ? "flex flex-col justify-center px-2.5 py-1.5"
                   : "flex h-9 items-center gap-2.5 px-2.5",
-                // Lines titles up with the folder name, past its chevron and icon.
-                outline ? "ps-3" : inFolder && "ps-9",
+                outline && "ps-3",
               )}
               onClick={handleClick}
               onPointerEnter={intentPrefetch.onPointerEnter}
@@ -1982,7 +1983,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         >
           {/* `contents` keeps one-line rows a single flex row. */}
           <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
-            {inFolder ? null : (
+            {nested ? null : (
               <span
                 className={cn(
                   "flex shrink-0 items-center transition-opacity",
@@ -2000,6 +2001,31 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               </span>
             )}
             {outline ? projectFavicon : null}
+            {inFolderRow ? (
+              topStatus ? (
+                <SharedTooltipTrigger
+                  render={
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "flex size-4 shrink-0 items-center justify-center",
+                        topStatus.className,
+                      )}
+                    />
+                  }
+                  label={topStatus.label}
+                >
+                  <TopStatusIcon icon={topStatus.icon} />
+                </SharedTooltipTrigger>
+              ) : (
+                <span
+                  aria-hidden
+                  className="flex size-4 shrink-0 items-center justify-center opacity-50"
+                >
+                  <span className="size-1.5 rounded-full border border-current" />
+                </span>
+              )
+            ) : null}
             {draftIndicator}
             {title}
             {outline ? (
@@ -2053,8 +2079,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       <AlarmClockIcon aria-hidden className="size-3" />
                       <SnoozeWakeLabel snoozedUntil={props.snoozedUntil} />
                     </span>
-                  ) : (inFolder || isWokeStatus) && topStatus ? (
-                    // Folder rows have no status line, so the status takes the time slot.
+                  ) : (outline || (isWokeStatus && !inFolderRow)) && topStatus ? (
                     // Outline rows keep the room for the title and show the icon alone.
                     <span
                       className={cn(

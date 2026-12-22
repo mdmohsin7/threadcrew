@@ -1,6 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import { AuthOrchestrationOperateScope, type ScopedThreadRef } from "@t3tools/contracts";
-import type { ChildThreadApproval } from "@t3tools/client-runtime/state/thread-requests";
+import type {
+  ChildThreadApproval,
+  ThreadPendingApproval,
+} from "@t3tools/client-runtime/state/thread-requests";
 import {
   fullAccessOverrideExplanation,
   PUSH_HOOKS_APPROVAL_QUESTION,
@@ -18,31 +21,31 @@ import { ApprovalText } from "./ApprovalText";
 import { ComposerPendingApprovalActions } from "./ComposerPendingApprovalActions";
 import { PushHooksApprovalDetails } from "./PushHooksApprovalDetails";
 
-function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
-  const canRespond = useEnvironmentScope(entry.thread.environmentId, AuthOrchestrationOperateScope);
+/** What an approval asks for, and the buttons that answer it. */
+export function ApprovalRequest({
+  thread,
+  approval,
+  textClassName,
+}: {
+  thread: ScopedThreadRef;
+  approval: ThreadPendingApproval;
+  textClassName?: string;
+}) {
+  const canRespond = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
   const respond = useAtomCommand(threadEnvironment.respondToApproval, { reportFailure: false });
   const gt = useGT();
   const messages = useMessages();
   const [responding, setResponding] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { approval } = entry;
   return (
-    <section
-      aria-label={gt`Approval from ${{ title: entry.title }}`}
-      className="rounded-lg border border-border bg-background p-3 text-xs"
-    >
-      <p className="mb-2 font-medium">
-        <T>
-          Approval needed from <Var>{entry.title}</Var>
-        </T>
-      </p>
+    <>
       {approval.pushHooks ? (
         <>
           <p className="mb-1">{messages(PUSH_HOOKS_APPROVAL_QUESTION)}</p>
           <PushHooksApprovalDetails pushHooks={approval.pushHooks} />
         </>
       ) : (
-        <ApprovalText text={approval.detail || approval.requestKind} />
+        <ApprovalText text={approval.detail || approval.requestKind} className={textClassName} />
       )}
       {approval.appName ? <p className="mt-2 text-muted-foreground">{approval.appName}</p> : null}
       {approval.responseCapability !== "live" ? (
@@ -58,7 +61,7 @@ function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
       ) : null}
       <div className="mt-2 flex flex-wrap gap-2">
         <ComposerPendingApprovalActions
-          environmentId={entry.thread.environmentId}
+          environmentId={thread.environmentId}
           requestId={approval.requestId}
           isResponding={responding}
           canRespond={approval.responseCapability === "live"}
@@ -69,8 +72,8 @@ function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
             setResponding(true);
             setError(null);
             const result = await respond({
-              environmentId: entry.thread.environmentId,
-              input: { threadId: entry.thread.threadId, requestId, decision },
+              environmentId: thread.environmentId,
+              input: { threadId: thread.threadId, requestId, decision },
             });
             if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
               const failure = squashAtomCommandFailure(result);
@@ -90,6 +93,23 @@ function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
           {error}
         </p>
       ) : null}
+    </>
+  );
+}
+
+function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
+  const gt = useGT();
+  return (
+    <section
+      aria-label={gt`Approval from ${{ title: entry.title }}`}
+      className="rounded-lg border border-border bg-background p-3 text-xs"
+    >
+      <p className="mb-2 font-medium">
+        <T>
+          Approval needed from <Var>{entry.title}</Var>
+        </T>
+      </p>
+      <ApprovalRequest thread={entry.thread} approval={entry.approval} />
     </section>
   );
 }

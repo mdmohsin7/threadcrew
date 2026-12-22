@@ -274,6 +274,10 @@ import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
+import { SidebarFeedbackLink } from "./sidebar/SidebarFeedbackLink";
+import { SidebarNeedsYouLink } from "./sidebar/SidebarNeedsYouLink";
+import { SidebarWorkspaceSwitcher } from "./sidebar/SidebarWorkspaceSwitcher";
+import { selectWorkspace, useWorkspaces } from "../state/workspaces";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
   composerDraftHasUserContent,
@@ -1017,7 +1021,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const gt = useGT();
   const messages = useMessages();
   const excludedIds = useUiStateStore((store) => store.sidebarExcludedEnvironmentIds);
-  const excludedEnvironmentIds = new Set(excludedIds);
+  const workspace = useWorkspaces();
+  const excludedEnvironmentIds = new Set([...excludedIds, ...workspace.excludedEnvironmentIds]);
   const {
     environments,
     projects,
@@ -1285,14 +1290,19 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         : undefined,
   });
   const projectScopeKeys = revealWidensScope ? [] : chosenProjectScopeKeys;
-  const projectScopeKey = JSON.stringify([projectScopeKeys, excludedIds]);
+  const projectScopeKey = JSON.stringify([projectScopeKeys, [...excludedEnvironmentIds]]);
+  const changeWorkspace = useStableCallback((next: string | null) => {
+    selectWorkspace(router, next);
+    setSearchHighlightKey(null);
+    scrollSidebarToTop(sidebarContentRef.current);
+  });
   const changeEnvironmentFilter = useStableCallback((next: ReadonlySet<EnvironmentId>) => {
     const keys = filterSidebarProjectScopeKeysByEnvironment({
       groups: projectGroups,
       environmentIds: environments.map((environment) => environment.environmentId),
       keys: persistedProjectScopeKeys,
       settings: projectGroupingSettings,
-      excludedEnvironmentIds: next,
+      excludedEnvironmentIds: new Set([...next, ...workspace.excludedEnvironmentIds]),
     });
     clearSelection();
     setSearchHighlightKey(null);
@@ -3765,12 +3775,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               if (showRecentSearches) setSearchHighlightKey(null);
             }}
           >
+            <SidebarWorkspaceSwitcher onSelect={changeWorkspace} />
+            <SidebarNeedsYouLink />
+            <SidebarFeedbackLink />
             <SidebarThreadHeader
               hasProjects={projects.length > 0 || excludedIds.length > 0}
               projectScope={
                 <SidebarProjectScopeMenu
-                  environments={environments}
-                  excludedEnvironmentIds={excludedEnvironmentIds}
+                  environments={environments.filter(
+                    ({ environmentId }) => !workspace.excludedEnvironmentIds.has(environmentId),
+                  )}
+                  excludedEnvironmentIds={new Set(excludedIds)}
                   onChangeEnvironmentFilter={changeEnvironmentFilter}
                   scopeGroups={scopeGroups}
                   scopedProjectGroups={scopedProjectGroups}
@@ -4058,6 +4073,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       section: SidebarSection,
                       // The tree row of the project folder this row sits in.
                       folderRow?: string,
+                      lastInFolder = false,
                     ) => {
                       const threadKey = scopedThreadKey(
                         scopeThreadRef(thread.environmentId, thread.id),
@@ -4087,7 +4103,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           thread={thread}
                           variant={rowVariant}
                           lastInGroup={
-                            outline?.collapsed === true || outline?.members.at(-1) === thread
+                            lastInFolder ||
+                            outline?.collapsed === true ||
+                            outline?.members.at(-1) === thread
                           }
                           followsGroupDrag={outline !== undefined && outline === draggedOutline}
                           dragInGroup={
@@ -4311,13 +4329,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             />,
                           );
                           for (const thread of folder.threads) {
-                            items.push(renderThreadRow(thread, "active", folderRow));
+                            items.push(
+                              renderThreadRow(
+                                thread,
+                                "active",
+                                folderRow,
+                                thread === folder.threads.at(-1),
+                              ),
+                            );
                           }
                           if (showMore || folder.canShowLess) {
                             items.push(
                               <li
                                 key={`project-folder-more:${folder.group.projectKey}`}
-                                className="list-none"
+                                className="list-none ps-7"
                               >
                                 <button
                                   type="button"

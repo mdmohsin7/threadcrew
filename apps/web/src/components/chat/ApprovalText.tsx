@@ -19,8 +19,8 @@ export function ApprovalText({
   className,
 }: {
   text: string;
-  label?: string;
-  className?: string;
+  label?: string | undefined;
+  className?: string | undefined;
 }) {
   const gt = useGT();
   const locale = useFormattingLocale();

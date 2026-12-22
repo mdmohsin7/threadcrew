@@ -15,6 +15,7 @@ import {
 import { useProjects } from "../state/entities";
 import { useEnvironments, usePrimaryEnvironmentId } from "../state/environments";
 import { projectIconFallbacksByKeyAtom } from "../state/projects";
+import { useWorkspaces } from "../state/workspaces";
 import { sortLogicalProjectsByRanks, useProjectSortRanks } from "../hooks/useSidebarProjectGroups";
 import { buildSidebarProjectSnapshots } from "../sidebarProjectGrouping";
 import { legacyProjectCwdPreferenceKey, useUiStateStore } from "../uiStateStore";
@@ -67,7 +68,12 @@ export const selectCommandPaletteClientSettings = (settings: ClientSettings) => 
   sidebarThreadSortOrder: settings.sidebarThreadSortOrder,
 });
 
-export function useSortedProjectGroups(environmentLabelById: ReadonlyMap<EnvironmentId, string>) {
+/** Lists the open workspace's projects, plus those on `keepEnvironmentId` for a view already there. */
+export function useSortedProjectGroups(
+  environmentLabelById: ReadonlyMap<EnvironmentId, string>,
+  keepEnvironmentId?: EnvironmentId,
+) {
+  const { excludedEnvironmentIds } = useWorkspaces();
   const resolve = useMessages();
   const projects = useProjects();
   const projectOrder = useUiStateStore((store) => store.projectOrder);
@@ -90,6 +96,9 @@ export function useSortedProjectGroups(environmentLabelById: ReadonlyMap<Environ
   const unsortedProjectGroups = buildSidebarProjectSnapshots(
     {
       projects: clientSettings.sidebarProjectSortOrder === "manual" ? orderedProjects : projects,
+      excludedEnvironmentIds: new Set(
+        [...excludedEnvironmentIds].filter((id) => id !== keepEnvironmentId),
+      ),
       settings: projectGroupingSettings,
       primaryEnvironmentId,
       resolveEnvironmentLabel: (environmentId) => environmentLabelById.get(environmentId) ?? null,

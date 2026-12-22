@@ -74,6 +74,9 @@ import {
   FolderGit2Icon,
   FolderIcon,
   FolderPlusIcon,
+  InboxIcon,
+  LayersIcon,
+  MegaphoneIcon,
   MessageSquareDashedIcon,
   LinkIcon,
   MessageSquareIcon,
@@ -162,6 +165,8 @@ import {
   useThreadHasSubagents,
   waitForProject,
 } from "../state/entities";
+import { useFeedbackInboxes } from "./feedbackInbox/useFeedbackInboxes";
+import { PERSONAL_WORKSPACE, selectWorkspace, useWorkspaces } from "../state/workspaces";
 import { visibleLinkedThreads } from "@t3tools/client-runtime/state/threads";
 import { filterSearchableThreads } from "@t3tools/client-runtime/state/thread-search";
 import {
@@ -545,9 +550,7 @@ function OpenCommandPaletteDialog(props: {
     setHighlightedItemValue(null);
   }
   const clientSettings = useClientSettings(selectCommandPaletteClientSettings);
-  const boringSidebarEnabled = useClientSettings((settings) =>
-    settings.labsWarningAccepted ? settings.boringSidebarEnabled : null,
-  );
+  const boringSidebarEnabled = useClientSettings((settings) => settings.boringSidebarEnabled);
   const moveWorkspace = useAtomCommand(projectEnvironment.moveThreadWorkspace, {
     reportFailure: false,
   });
@@ -579,6 +582,8 @@ function OpenCommandPaletteDialog(props: {
     reportFailure: false,
   });
   const desktopLocalBootstraps = useDesktopLocalBootstraps();
+  const workspaces = useWorkspaces();
+  const feedbackInboxes = useFeedbackInboxes();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const settingsSearchItems = useCommandPaletteSettingsItems(deferredQuery.trim().length > 0);
   const { activeDraftThread, activeThread, defaultProjectRef, handleNewThread } =
@@ -2028,26 +2033,43 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
+  for (const workspace of [null, ...workspaces.workspaces]) {
+    if (workspace === workspaces.selected) continue;
+    actionItems.push({
+      kind: "action",
+      value: `action:workspace:${workspace ?? "all"}`,
+      title:
+        workspace === null
+          ? gt`Show all workspaces`
+          : workspace === PERSONAL_WORKSPACE
+            ? gt`Switch to personal workspace`
+            : gt`Switch to ${{ workspace }} workspace`,
+      searchTerms: ["switch workspace", "team", "personal", gt`Switch workspace`],
+      icon: <LayersIcon className={ITEM_ICON_CLASS} />,
+      run: async () => selectWorkspace(router, workspace),
+    });
+  }
+
   actionItems.push(changeThemeItem);
   actionItems.push(changeAppearanceItem);
 
   actionItems.push(themeEditorItem);
 
-  if (boringSidebarEnabled !== null) {
-    actionItems.push({
-      kind: "action",
-      value: "action:toggle-boring-sidebar",
-      title: boringSidebarEnabled ? gt`Turn off boring sidebar` : gt`Turn on boring sidebar`,
-      searchTerms: [
-        "toggle boring sidebar",
-        "group by project",
-        "project folders",
-        gt`Boring sidebar (group by project)`,
-      ],
-      icon: <FolderIcon className={ITEM_ICON_CLASS} />,
-      run: () => updateClientSettings({ boringSidebarEnabled: !boringSidebarEnabled }),
-    });
-  }
+  actionItems.push({
+    kind: "action",
+    value: "action:toggle-boring-sidebar",
+    title: boringSidebarEnabled
+      ? gt`Show sidebar threads in one list`
+      : gt`Group sidebar threads by project`,
+    searchTerms: [
+      "toggle boring sidebar",
+      "group by project",
+      "project folders",
+      gt`Boring sidebar (group by project)`,
+    ],
+    icon: <FolderIcon className={ITEM_ICON_CLASS} />,
+    run: () => updateClientSettings({ boringSidebarEnabled: !boringSidebarEnabled }),
+  });
 
   if (environments.some((environment) => environment.serverConfig !== null)) {
     actionItems.push({
@@ -2131,6 +2153,30 @@ function OpenCommandPaletteDialog(props: {
       icon: <WorkflowIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         await navigate({ to: "/workflows" });
+      },
+    });
+  }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:needs-you",
+    searchTerms: ["needs you", "inbox", "approvals", "approve", "questions", "plans", "waiting"],
+    title: gt`Open Needs you`,
+    icon: <InboxIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/needs-you" });
+    },
+  });
+
+  if (feedbackInboxes.length > 0) {
+    actionItems.push({
+      kind: "action",
+      value: "action:feedback-inbox",
+      searchTerms: ["feedback", "customers", "bugs", "feature requests", "sources"],
+      title: gt`Open Feedback`,
+      icon: <MegaphoneIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/feedback" });
       },
     });
   }

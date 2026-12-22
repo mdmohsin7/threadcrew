@@ -10,6 +10,7 @@ import type { ProviderTextGeneration } from "./textGeneration.ts";
 import {
   buildBranchNamePrompt,
   buildCommitMessagePrompt,
+  buildFeedbackSortPrompt,
   buildPrContentPrompt,
   buildReviewGuidePrompt,
   buildThreadTitlePrompt,
@@ -232,6 +233,17 @@ export function fromRunner(
       });
     });
 
+  const sortFeedback: ProviderTextGeneration["sortFeedback"] = Effect.fn(`${name}.sortFeedback`)(
+    function* (input) {
+      return yield* run({
+        operation: "sortFeedback",
+        cwd: input.cwd,
+        modelSelection: input.modelSelection,
+        ...buildFeedbackSortPrompt(input),
+      });
+    },
+  );
+
   const generateReviewGuide: ProviderTextGeneration["generateReviewGuide"] = Effect.fn(
     `${name}.generateReviewGuide`,
   )(function* (input) {
@@ -251,5 +263,6 @@ export function fromRunner(
     generateThreadTitle,
     generateReviewGuide,
     generateTranscriptionPostProcessing,
+    sortFeedback,
   } satisfies ProviderTextGeneration;
 }

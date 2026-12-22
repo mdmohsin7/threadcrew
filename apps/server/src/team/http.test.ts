@@ -2,11 +2,19 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeHttpPlatform from "@effect/platform-node/NodeHttpPlatform";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import { TEAM_API, TeamBatch, TeamDashboard, TeamView } from "@t3tools/contracts";
+import {
+  TEAM_API,
+  TeamBatch,
+  TeamDashboard,
+  TeamPairing,
+  TeamView,
+  ThreadId,
+} from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
@@ -41,6 +49,7 @@ const decodeHost = Schema.decodeUnknownSync(
 );
 const decodeDashboard = Schema.decodeUnknownSync(TeamDashboard);
 const decodeView = Schema.decodeUnknownSync(TeamView);
+const decodePairing = Schema.decodeUnknownSync(TeamPairing);
 const decodeSession = Schema.decodeUnknownSync(Schema.Struct({ token: Schema.String }));
 
 it.effect("keeps the dashboard disabled and does not create team tables without opt-in", () =>
@@ -299,4 +308,86 @@ it.effect("limits team viewers to published history and revokes existing credent
     yield* TestClock.adjust("30 days");
     yield* post("read", sam, {}, 403);
   }).pipe(Effect.scoped, Effect.provide(services)),
+);
+
+it.effect("signs a full-access member in to the app and cuts off every device on removal", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const config = yield* fs.makeTempFileScoped();
+    yield* fs.writeFileString(config, json({ owner: "Mo", fullAccess: true }));
+    const team = yield* Layer.build(
+      TeamSharing.layer.pipe(
+        Layer.provide(
+          ConfigProvider.layer(ConfigProvider.fromEnv({ env: { THREADCREW_TEAM_CONFIG: config } })),
+        ),
+      ),
+    );
+    const teams = Context.get(team, TeamSharing.TeamSharing);
+    const auth = yield* EnvironmentAuth.EnvironmentAuth;
+    const { handler, dispose } = HttpRouter.toWebHandler(
+      TeamHttp.routes.pipe(
+        HttpRouter.provideRequest(Layer.succeed(TeamSharing.TeamSharing, teams)),
+        Layer.provideMerge(Layer.succeed(EnvironmentAuth.EnvironmentAuth, auth)),
+        Layer.provideMerge(
+          Layer.mergeAll(NodeHttpPlatform.layer, NodeServices.layer, NodeCrypto.layer),
+        ),
+      ),
+      { disableLogger: true },
+    );
+    yield* Effect.addFinalizer(() => Effect.promise(dispose));
+    const clockContext = Context.make(Clock.Clock, yield* Clock.Clock);
+    const post = (path: string, token: string, body: unknown, status = 200) =>
+      Effect.promise(async () => {
+        const response = await handler(
+          new Request(`http://localhost${TEAM_API}/${path}`, {
+            method: "POST",
+            headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+            body: json(body),
+          }),
+          clockContext,
+        );
+        expect(response.status, path).toBe(status);
+        return status === 200 ? ((await response.json()) as unknown) : null;
+      });
+    const pair = (credential: string) =>
+      auth.exchangeBootstrapCredentialForAccessToken(credential, undefined, {
+        deviceType: "desktop",
+      });
+    const owner = (yield* auth.issueSession({ label: "Mo" })).token;
+    const join = Effect.fn("test.join")(function* (name: string) {
+      const invited = decodeInvitation(yield* post("admin", owner, { type: "invite", name }));
+      const { pairing } = decodePairing(yield* post("redeem", "", { invite: invited.invite }));
+      yield* post("redeem", "", { invite: invited.invite }, 403);
+      return { memberId: invited.memberId, pairing };
+    });
+    const alex = yield* join("Alex");
+    const sam = yield* join("Sam");
+    const laptop = (yield* pair(alex.pairing)).access_token;
+    const samLaptop = (yield* pair(sam.pairing)).access_token;
+    const subject = EnvironmentAuth.teamMemberSubject(alex.memberId);
+    const session = (yield* auth.listSessions()).find((s) => s.subject === subject)!;
+    expect(session.client.label).toBe("Alex");
+    const phone = (yield* pair(
+      (yield* auth.issuePairingCredential({ label: "Phone" }, undefined, subject)).credential,
+    )).access_token;
+    const unspent = yield* auth.issuePairingCredential({}, undefined, subject);
+
+    expect(yield* teams.memberName(session)).toBe("Alex");
+    yield* teams.record(session, "plan-approved", ThreadId.make("fix"));
+    const { actions } = decodeDashboard(yield* post("admin", laptop, { type: "dashboard" }));
+    expect(actions).toMatchObject([{ actor: "Alex", action: "plan-approved", threadId: "fix" }]);
+
+    yield* post("admin", samLaptop, { type: "remove", memberId: alex.memberId });
+    yield* post("admin", laptop, { type: "list" }, 403);
+    yield* post("admin", phone, { type: "list" }, 403);
+    expect(yield* pair(unspent.credential).pipe(Effect.flip)).toBeDefined();
+    yield* post("admin", samLaptop, { type: "list" });
+    // The log keeps the name it was written with.
+    expect(
+      decodeDashboard(yield* post("admin", owner, { type: "dashboard" })).actions,
+    ).toMatchObject([{ actor: "Alex" }]);
+  }).pipe(
+    Effect.scoped,
+    Effect.provide(Layer.mergeAll(services, NodeServices.layer, NodeCrypto.layer)),
+  ),
 );

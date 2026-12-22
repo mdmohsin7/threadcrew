@@ -320,6 +320,8 @@ function createTextGeneration(
     generateReviewGuide: () => Effect.succeed({ stops: [] }),
     generateTranscriptionPostProcessing: () =>
       Effect.succeed({ transcription: "processed transcript" }),
+    sortFeedback: () =>
+      Effect.fail(new TextGenerationError({ operation: "sortFeedback", detail: "unused" })),
     ...overrides,
   };
 
@@ -371,6 +373,7 @@ function createTextGeneration(
     generateReviewGuide: (input) => implementation.generateReviewGuide(input),
     generateTranscriptionPostProcessing: (input) =>
       implementation.generateTranscriptionPostProcessing(input),
+    sortFeedback: (input) => implementation.sortFeedback(input),
   };
 }
 

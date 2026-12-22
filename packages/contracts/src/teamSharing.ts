@@ -10,6 +10,8 @@ export const TeamHostKey = Schema.String.check(Schema.isPattern(/^tc_host_[A-Za-
 export const isTeamInvite = Schema.is(Invite);
 export const isTeamViewerToken = Schema.is(ViewerToken);
 export const TeamSession = Schema.Struct({ token: ViewerToken, expiresAt: Schema.Number });
+/** A full-access member spends this once on /pair, like any other pairing link. */
+export const TeamPairing = Schema.Struct({ pairing: TrimmedNonEmptyString });
 export const TeamRedeem = Schema.Struct({ invite: Invite });
 export const TeamLogin = Schema.Union([
   Schema.Struct({ type: Schema.Literal("start") }),
@@ -104,6 +106,19 @@ const roster = {
     }),
   ),
 };
+export const TeamAction = Schema.Literals([
+  "started",
+  "prompted",
+  "plan-approved",
+  "approved",
+  "declined",
+  "answered",
+  "stopped",
+  "reverted",
+  "archived",
+  "deleted",
+]);
+export type TeamAction = typeof TeamAction.Type;
 const Prompt = TrimmedNonEmptyString.check(Schema.isMaxLength(4000));
 const Proposal = Schema.Struct({
   proposalId: Id,
@@ -141,6 +156,20 @@ export const TeamDashboard = Schema.Struct({
   connected: Schema.Boolean,
   satellite: Schema.Boolean,
   oidc: Schema.Boolean,
+  /** Members sign in to the whole app instead of the shared-thread viewer. */
+  fullAccess: Schema.optionalKey(Schema.Boolean),
+  actions: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        seq: Schema.Number,
+        actor: Schema.String,
+        action: TeamAction,
+        threadId: ThreadId,
+        title: Schema.NullOr(Schema.String),
+        at: Schema.Number,
+      }),
+    ),
+  ),
   proposals: Schema.Array(Proposal),
   audit: Schema.Array(
     Schema.Struct({

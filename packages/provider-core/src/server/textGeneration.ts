@@ -8,9 +8,15 @@ import type {
 } from "@t3tools/contracts";
 import type * as Duration from "effect/Duration";
 import type * as Effect from "effect/Effect";
+import type * as Schema from "effect/Schema";
 
 import type { TextGenerationPolicy } from "./textGenerationPolicy.ts";
-import type { ChangeProducer, ThreadTitleForkSource } from "./textGenerationPrompts.ts";
+import type {
+  buildFeedbackSortPrompt,
+  ChangeProducer,
+  FeedbackSortPromptInput,
+  ThreadTitleForkSource,
+} from "./textGenerationPrompts.ts";
 
 export interface CommitMessageGenerationInput {
   cwd: string;
@@ -121,7 +127,20 @@ export interface TranscriptionPostProcessingResult {
   transcription: string;
 }
 
+export interface FeedbackSortInput extends FeedbackSortPromptInput {
+  cwd: string;
+  modelSelection: ModelSelection;
+}
+
+export type FeedbackSortResult = Schema.Schema.Type<
+  ReturnType<typeof buildFeedbackSortPrompt>["outputSchema"]
+>;
+
 export interface ProviderTextGeneration {
+  readonly sortFeedback: (
+    input: FeedbackSortInput,
+  ) => Effect.Effect<FeedbackSortResult, TextGenerationError>;
+
   readonly generateTranscriptionPostProcessing: (
     input: TranscriptionPostProcessingInput,
   ) => Effect.Effect<TranscriptionPostProcessingResult, TextGenerationError>;

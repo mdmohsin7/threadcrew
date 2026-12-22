@@ -263,6 +263,8 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   /** Honors the `agentFeedback` setting; older servers drop it, so hide its switch where absent. */
   agentFeedback: Schema.optionalKey(Schema.Boolean),
   teamSharing: Schema.optionalKey(Schema.Boolean),
+  /** The team whose members all have full access here. Clients group servers by it. */
+  teamWorkspace: Schema.optionalKey(TrimmedNonEmptyString),
   /** Answers `issues.linkedThreads`, the threads an issue is linked to. */
   issueLinkedThreads: Schema.optionalKey(Schema.Boolean),
   /** Reads linked GitLab issues through `issues.summaries`. */

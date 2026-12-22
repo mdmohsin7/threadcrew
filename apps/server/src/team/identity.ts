@@ -14,6 +14,7 @@ const Https = Schema.String.check(
 const Settings = Schema.Struct({
   name: Schema.optionalKey(Name),
   owner: Schema.optionalKey(Name),
+  fullAccess: Schema.optionalKey(Schema.Boolean),
   sandboxImage: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^sha256:[a-f0-9]{64}$/))),
   oidc: Schema.optionalKey(
     Schema.Struct({
@@ -21,6 +22,8 @@ const Settings = Schema.Struct({
       clientId: TrimmedNonEmptyString,
       clientSecret: TrimmedNonEmptyString,
       redirectUri: Https,
+      /** For a provider that proves every address itself but omits `email_verified`. */
+      trustEmail: Schema.optionalKey(Schema.Boolean),
     }),
   ),
   hub: Schema.optionalKey(
@@ -39,7 +42,7 @@ const Settings = Schema.Struct({
       key: TeamHostKey,
     }),
   ),
-}).check(Schema.makeFilter((value) => !(value.hub && value.oidc)));
+}).check(Schema.makeFilter((value) => !(value.hub && (value.oidc || value.fullAccess))));
 const decodeSettings = Schema.decodeEffect(Schema.fromJsonString(Settings));
 const invalidSettings = () => new TeamConfigurationError({});
 export const settings = Effect.gen(function* () {
@@ -56,19 +59,32 @@ class TeamConfigurationError extends Schema.TaggedError<TeamConfigurationError>(
   {},
 ) {}
 
-export class LoginDenied extends Schema.TaggedError<LoginDenied>()("LoginDenied", {}) {}
-const denied = () => new LoginDenied({});
+/** `reason` is for the server log only and never holds a token, code or address. */
+export class LoginDenied extends Schema.TaggedError<LoginDenied>()("LoginDenied", {
+  reason: Schema.String,
+}) {}
+const denied = (reason: string) => new LoginDenied({ reason });
+const isLoginDenied = Schema.is(LoginDenied);
+const failed = (cause: unknown) => {
+  if (isLoginDenied(cause)) return cause;
+  if (cause instanceof oauth.AuthorizationResponseError) return denied("provider refused sign-in");
+  if (cause instanceof oauth.ResponseBodyError) return denied(`token request: ${cause.error}`);
+  if (cause instanceof oauth.OperationProcessingError) {
+    return denied(`${cause.code ?? "response"}: ${cause.message}`);
+  }
+  return denied("could not reach the provider");
+};
 
 export function makeLogin(config: typeof Settings.Type.oidc) {
   const pending = new Map<string, { nonce: string; verifier: string; expires: number }>();
   let provider: oauth.AuthorizationServer | undefined;
   return Effect.fn("TeamSharing.login")(function* (input: TeamLogin) {
-    if (!config) return yield* denied();
+    if (!config) return yield* denied("sign-in is not configured");
     const now = yield* Clock.currentTimeMillis;
     for (const [id, item] of pending) if (item.expires <= now) pending.delete(id);
     const challenge = input.type === "finish" ? pending.get(input.state) : undefined;
     if (input.type === "finish") {
-      if (!challenge) return yield* denied();
+      if (!challenge) return yield* denied("unknown or expired attempt");
       pending.delete(input.state);
     }
     return yield* Effect.tryPromise({
@@ -80,7 +96,7 @@ export function makeLogin(config: typeof Settings.Type.oidc) {
           await oauth.discoveryRequest(issuer, options),
         ));
         if (!server.authorization_endpoint || !server.authorization_endpoint.startsWith("https://"))
-          throw denied();
+          throw denied("no https authorization endpoint");
         if (input.type === "start") {
           const state = oauth.generateRandomState();
           const nonce = oauth.generateRandomNonce();
@@ -97,11 +113,11 @@ export function makeLogin(config: typeof Settings.Type.oidc) {
             code_challenge: await oauth.calculatePKCECodeChallenge(verifier),
           };
           for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
-          if (pending.size >= 256) throw denied();
+          if (pending.size >= 256) throw denied("too many attempts in progress");
           pending.set(state, { nonce, verifier, expires: now + 300000 });
           return { url: url.href, state };
         }
-        if (!challenge) throw denied();
+        if (!challenge) throw denied("unknown or expired attempt");
         const client = { client_id: config.clientId };
         const parameters = oauth.validateAuthResponse(
           server,
@@ -128,16 +144,19 @@ export function makeLogin(config: typeof Settings.Type.oidc) {
         });
         await oauth.validateApplicationLevelSignature(server, response, options);
         const claims = oauth.getValidatedIdTokenClaims(tokens);
+        if (typeof claims?.email !== "string" || !claims.email) throw denied("no email claim");
         if (
-          !claims ||
-          claims.email_verified !== true ||
-          typeof claims.email !== "string" ||
-          !claims.email
+          claims.email_verified !== true &&
+          !(config.trustEmail && claims.email_verified === undefined)
         )
-          throw denied();
+          throw denied(
+            claims.email_verified === undefined
+              ? "email_verified is missing"
+              : "email not verified",
+          );
         return { issuer: claims.iss, subject: claims.sub, email: claims.email.toLowerCase() };
       },
-      catch: denied,
+      catch: failed,
     });
   });
 }

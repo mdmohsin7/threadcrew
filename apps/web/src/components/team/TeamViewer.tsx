@@ -2,6 +2,7 @@ import {
   isTeamInvite,
   isTeamViewerToken,
   TEAM_API,
+  TeamPairing,
   TeamSession,
   TeamChallenge,
   type TeamQuery,
@@ -21,7 +22,6 @@ import { Textarea } from "../ui/textarea";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 
 const sessionKey = "threadcrew.viewer";
-const decodeSession = Schema.decodeUnknownSync(TeamSession);
 const decodeView = Schema.decodeUnknownSync(TeamView);
 
 function readSession() {
@@ -65,15 +65,26 @@ function post(
   });
 }
 
-const decodeOptions = Schema.decodeUnknownSync(Schema.Struct({ oidc: Schema.Boolean }));
+const decodeOptions = Schema.decodeUnknownSync(
+  Schema.Struct({ oidc: Schema.Boolean, fullAccess: Schema.optionalKey(Schema.Boolean) }),
+);
+const decodeAdmission = Schema.decodeUnknownSync(Schema.Union([TeamSession, TeamPairing]));
+
+/** A full-access member leaves for the app itself. Returns null once the page is navigating. */
+function enter(body: unknown) {
+  const admission = decodeAdmission(body);
+  if ("token" in admission) return admission.token;
+  window.location.replace(`/pair#token=${encodeURIComponent(admission.pairing)}`);
+  return null;
+}
 const decodeChallenge = Schema.decodeUnknownSync(TeamChallenge);
 const stateKey = "threadcrew.state";
 const inviteKey = "threadcrew.invite";
 
-async function finishLogin(params: URLSearchParams) {
+async function finishLogin(params: URLSearchParams): Promise<string | null | undefined> {
   const state = params.get("state");
   const invite = sessionStorage.getItem(inviteKey);
-  if (!state || state !== sessionStorage.getItem(stateKey)) return null;
+  if (!state || state !== sessionStorage.getItem(stateKey)) return undefined;
   sessionStorage.removeItem(stateKey);
   sessionStorage.removeItem(inviteKey);
   const response = await post("login", {
@@ -83,7 +94,7 @@ async function finishLogin(params: URLSearchParams) {
     iss: params.get("iss") ?? undefined,
     invite: invite || undefined,
   });
-  return response.ok ? decodeSession(await response.json()).token : null;
+  return response.ok ? enter(await response.json()) : undefined;
 }
 
 export function TeamViewer() {
@@ -93,7 +104,8 @@ export function TeamViewer() {
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [oidc, setOidc] = useState(false);
-  const callback = useRef<Promise<string | null> | null>(null);
+  const [fullAccess, setFullAccess] = useState(false);
+  const callback = useRef<Promise<string | null | undefined> | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- complete the provider redirect once and discover the host's sign-in mode
   useEffect(() => {
     if (!window.isSecureContext) return;
@@ -106,9 +118,9 @@ export function TeamViewer() {
     if (callback.current) {
       setBusy(true);
       void callback.current
-        .catch(() => null)
+        .catch(() => undefined)
         .then((value) => {
-          if (!live) return;
+          if (!live || value === null) return;
           if (value) {
             writeSession(value);
             setToken(value);
@@ -119,7 +131,10 @@ export function TeamViewer() {
     void post("options", {})
       .then((r) => r.json())
       .then((body) => {
-        if (live) setOidc(decodeOptions(body).oidc);
+        if (!live) return;
+        const options = decodeOptions(body);
+        setOidc(options.oidc);
+        setFullAccess(options.fullAccess === true);
       })
       .catch(() => undefined);
     return () => {
@@ -161,7 +176,9 @@ export function TeamViewer() {
           setError(true);
           return;
         }
-        credential = decodeSession(await response.json()).token;
+        const token = enter(await response.json());
+        if (token === null) return;
+        credential = token;
       }
       if (!isTeamViewerToken(credential)) {
         setError(true);
@@ -188,7 +205,7 @@ export function TeamViewer() {
           </div>
           <div className="space-y-1">
             <h1 className="text-xl font-semibold tracking-tight">
-              <T>Shared threads</T>
+              {fullAccess ? <T>Join your team</T> : <T>Shared threads</T>}
             </h1>
             <p className="text-sm text-muted-foreground wrap-anywhere">{window.location.host}</p>
           </div>
@@ -199,34 +216,44 @@ export function TeamViewer() {
               if (!busy) void join().finally(() => setBusy(false));
             }}
           >
-            <label className="flex flex-col gap-2 text-sm font-medium">
-              {oidc ? (
-                gt`Invitation code for first sign-in`
-              ) : (
-                <T>Invitation code or viewer token</T>
-              )}
-              <Input
-                data-broadcast-field
-                size="lg"
-                type="password"
-                autoComplete="off"
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-                required={!oidc}
-                disabled={busy}
-              />
-            </label>
+            {!(oidc && fullAccess) && (
+              <label className="flex flex-col gap-2 text-sm font-medium">
+                {oidc ? (
+                  gt`Invitation code for first sign-in`
+                ) : fullAccess ? (
+                  <T>Invitation code</T>
+                ) : (
+                  <T>Invitation code or viewer token</T>
+                )}
+                <Input
+                  data-broadcast-field
+                  size="lg"
+                  type="password"
+                  autoComplete="off"
+                  value={code}
+                  onChange={(event) => setCode(event.target.value)}
+                  required={!oidc}
+                  disabled={busy}
+                />
+              </label>
+            )}
             {error && (
               <p role="alert" className="text-sm text-destructive">
                 <T>Access unavailable. Check the host or ask for a new invitation.</T>
               </p>
             )}
             <Button type="submit" disabled={busy || (!oidc && !code.trim())}>
-              {busy ? gt`Loading…` : oidc ? gt`Sign in` : gt`View threads`}
+              {busy ? gt`Loading…` : oidc ? gt`Sign in` : fullAccess ? gt`Join` : gt`View threads`}
             </Button>
           </form>
           <p className="text-sm text-muted-foreground">
-            {oidc ? (
+            {fullAccess ? (
+              oidc ? (
+                <T>Sign in with the email address your team invited.</T>
+              ) : (
+                <T>Ask your team for a new code for each device.</T>
+              )
+            ) : oidc ? (
               <T>Use your verified email address. Returning members can leave the code blank.</T>
             ) : (
               <T>Closing this tab or signing out may require a new invitation.</T>

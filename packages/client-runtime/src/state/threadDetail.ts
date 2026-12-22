@@ -699,6 +699,19 @@ export function makePendingRequestsSelector() {
   };
 }
 
+function makeResolvedRequestsSelector() {
+  let source: OrchestrationV2ThreadProjection["runtimeRequests"] | null = null;
+  let value: OrchestrationV2ThreadProjection["runtimeRequests"] = [];
+  return (state: EnvironmentThreadState) => {
+    const requests = Option.getOrNull(state.data)?.runtimeRequests ?? null;
+    if (requests === source) return value;
+    source = requests;
+    const next = (requests ?? []).filter((request) => request.status === "resolved");
+    if (!arrayElementsEqual(value, next)) value = next;
+    return value;
+  };
+}
+
 export function createEnvironmentThreadDetailAtoms<E>(
   threadStateAtom: (
     environmentId: ScopedThreadRef["environmentId"],
@@ -925,6 +938,10 @@ export function createEnvironmentThreadDetailAtoms<E>(
     "environment-thread-pending-requests",
     makePendingRequestsSelector,
   );
+  const resolvedRequestsAtomFamily = stateFamily(
+    "environment-thread-resolved-requests",
+    makeResolvedRequestsSelector,
+  );
 
   const statusAtomFamily = Atom.family((key: string) =>
     Atom.make((get) => get(threadStateValueAtomFamily(key)).status).pipe(
@@ -974,6 +991,7 @@ export function createEnvironmentThreadDetailAtoms<E>(
     updatedAtAtom: (ref: ScopedThreadRef) => updatedAtAtomFamily(threadKey(ref)),
     lastVisitedAtAtom: (ref: ScopedThreadRef) => lastVisitedAtAtomFamily(threadKey(ref)),
     pendingRequestsAtom: (ref: ScopedThreadRef) => pendingRequestsAtomFamily(threadKey(ref)),
+    resolvedRequestsAtom: (ref: ScopedThreadRef) => resolvedRequestsAtomFamily(threadKey(ref)),
     queueWorkflowAtom: (ref: ScopedThreadRef) => queueWorkflowAtomFamily(threadKey(ref)),
     queuedCountAtom: (ref: ScopedThreadRef) => queuedCountAtomFamily(threadKey(ref)),
     runStopAtom: (ref: ScopedThreadRef) => runStopAtomFamily(threadKey(ref)),

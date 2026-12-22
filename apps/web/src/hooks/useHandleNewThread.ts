@@ -57,6 +57,7 @@ import { getLocalStorageItem, useLocalStorage } from "./useLocalStorage";
 import * as Schema from "effect/Schema";
 import { useAtomValue } from "@effect/atom-react";
 import { defaultProjectFallbackReadyAtom } from "../state/projects";
+import { useWorkspaces } from "../state/workspaces";
 import { useThreadRouteTarget } from "./useThreadRouteTarget";
 import { readUnloadedThreadCount } from "../state/olderSettledShelf";
 import { resolveProjectDefaultProviderModelSelection } from "../providerInstances";
@@ -503,8 +504,9 @@ export function useHandleNewThread() {
   const projects = useProjects();
   const handleNewThread = useNewThreadHandler();
   const groupingSettings = useClientSettings(selectProjectGroupingSettings);
+  const { excludedEnvironmentIds } = useWorkspaces();
   const defaultProjectRef = resolveDefaultProjectRef(
-    projects,
+    projects.filter((project) => !excludedEnvironmentIds.has(project.environmentId)),
     projectOrder,
     lastUsedProjectKey,
     defaultProjectFallbackReady,

@@ -1,6 +1,8 @@
 import {
   CommandId,
   MessageId,
+  type AuthSessionId,
+  type TeamAction,
   type TeamAdminCommand,
   type TeamAdminResult,
   type TeamView,
@@ -26,6 +28,7 @@ import * as Option from "effect/Option";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as Bridge from "./bridge.ts";
 import { makeSandbox } from "./sandbox.ts";
@@ -35,7 +38,16 @@ export const enabled = Config.String("THREADCREW_TEAM_SHARING").pipe(
   Config.withDefault(""),
   Config.map((value) => value === "1"),
 );
+/** Unreadable settings already stop `layer`, so here they only mean no team. */
+export const workspaceName = Effect.gen(function* () {
+  if (!(yield* enabled)) return undefined;
+  const settings = yield* Identity.settings;
+  return settings.fullAccess ? (settings.name ?? DEFAULT_NAME) : undefined;
+}).pipe(Effect.orElseSucceed(() => undefined));
+const DEFAULT_NAME = "Team";
 const DAY = 86_400_000;
+const NEVER = 253402300799000;
+const ACTION_LOG_LIMIT = 10_000;
 const encodeTargets = Schema.encodeSync(Schema.fromJsonString(Schema.Array(Schema.String)));
 export class TeamSharingError extends Schema.TaggedError<TeamSharingError>()("TeamSharingError", {
   reason: Schema.Literals(["denied", "missing", "storage", "offline"]),
@@ -47,14 +59,26 @@ type Read = typeof TeamRead.Type;
 type Proposal = TeamDashboard["proposals"][number];
 type Host = TeamDashboard["hosts"][number];
 type Updated = { readonly updated: true };
+/** Full-access sign-in. The HTTP route turns it into a pairing link for this member. */
+type Admitted = { readonly memberId: string; readonly name: string };
 const updated = { updated: true } as const;
+type TeamActor = { readonly sessionId: AuthSessionId; readonly subject: string };
 export class TeamSharing extends Context.Service<
   TeamSharing,
   {
     readonly oidc: boolean;
+    readonly fullAccess: boolean;
+    /** The person behind a session, on a server the whole team signs in to. */
+    readonly memberName: (session: TeamActor) => Effect.Effect<string | undefined>;
+    /** Logs who acted on a thread. A failed write never fails the action itself. */
+    readonly record: (
+      session: TeamActor,
+      action: TeamAction,
+      threadId: ThreadId,
+    ) => Effect.Effect<void>;
     readonly admin: (command: TeamAdminCommand) => Result<TeamAdminResult>;
-    readonly redeem: (invite: string) => Result<Session>;
-    readonly login: (input: TeamLogin) => Result<Session | typeof TeamChallenge.Type>;
+    readonly redeem: (invite: string) => Result<Session | Admitted>;
+    readonly login: (input: TeamLogin) => Result<Session | Admitted | typeof TeamChallenge.Type>;
     readonly logout: (token: string) => Result<Updated>;
     readonly read: (token: string, input: Read) => Result<TeamView>;
     readonly write: (token: string, hostId: string, query: TeamQuery) => Result<Updated>;
@@ -74,6 +98,7 @@ const make = Effect.gen(function* () {
   const digest = yield* Digest.Digest;
   const settings = yield* Identity.settings;
   const { hub, oidc } = settings;
+  const fullAccess = settings.fullAccess === true;
   const auth = Identity.makeLogin(oidc);
   const broker = yield* Bridge.makeBroker;
   const orchestrator = yield* Effect.serviceOption(Orchestrator.OrchestratorV2);
@@ -101,6 +126,7 @@ const make = Effect.gen(function* () {
         yield* sql`CREATE TABLE IF NOT EXISTS threadcrew_hosts(id TEXT PRIMARY KEY,name TEXT NOT NULL,owner TEXT NOT NULL,credential_hash TEXT UNIQUE NOT NULL,node_id TEXT UNIQUE)`;
         yield* sql`CREATE TABLE IF NOT EXISTS threadcrew_audit(seq INTEGER PRIMARY KEY,space TEXT NOT NULL,action TEXT NOT NULL,subject TEXT NOT NULL,at INTEGER NOT NULL)`;
         yield* sql`CREATE TABLE IF NOT EXISTS threadcrew_proposals(id TEXT PRIMARY KEY,space TEXT NOT NULL,thread_id TEXT NOT NULL,birth TEXT NOT NULL,member_id TEXT NOT NULL,role_id TEXT NOT NULL,body TEXT NOT NULL,at INTEGER NOT NULL)`;
+        yield* sql`CREATE TABLE IF NOT EXISTS threadcrew_actions(seq INTEGER PRIMARY KEY,actor TEXT NOT NULL,action TEXT NOT NULL,thread_id TEXT NOT NULL,at INTEGER NOT NULL)`;
         const [node] = yield* sql<{
           id: string;
         }>`SELECT node_id AS id FROM threadcrew_node WHERE singleton=1`;
@@ -120,6 +146,25 @@ const make = Effect.gen(function* () {
     const now = yield* Clock.currentTimeMillis;
     yield* sql`INSERT INTO threadcrew_audit(space,action,subject,at) VALUES(${space},${action},${subject},${now})`;
   });
+  const actorName = Effect.fn("TeamSharing.actorName")(function* (session: TeamActor) {
+    const memberId = EnvironmentAuth.teamMemberId(session.subject) ?? null;
+    const [person] = yield* sql<{ name: string | null }>`SELECT COALESCE(
+      (SELECT name FROM threadcrew_members WHERE id=${memberId}),
+      (SELECT client_label FROM auth_sessions WHERE session_id=${session.sessionId})) AS name`;
+    return person?.name ?? settings.owner ?? "Owner";
+  });
+  const memberName: TeamSharing["Service"]["memberName"] = (session) =>
+    fullAccess ? actorName(session).pipe(Effect.orElseSucceed(() => undefined)) : Effect.undefined;
+  const record: TeamSharing["Service"]["record"] = Effect.fn("TeamSharing.record")(
+    function* (session, action, threadId) {
+      const now = yield* Clock.currentTimeMillis;
+      const actor = yield* actorName(session);
+      yield* sql`INSERT INTO threadcrew_actions(actor,action,thread_id,at) VALUES(${actor},${action},${threadId},${now})`;
+      yield* sql`DELETE FROM threadcrew_actions WHERE seq<=(SELECT MAX(seq) FROM threadcrew_actions)-${ACTION_LOG_LIMIT}`;
+    },
+    sql.withTransaction,
+    Effect.ignore({ log: true }),
+  );
   const roster = Effect.fn("TeamSharing.roster")(function* () {
     const now = yield* Clock.currentTimeMillis;
     const rows = yield* sql<{
@@ -167,16 +212,24 @@ const make = Effect.gen(function* () {
         if (!linked.length) return yield* denied;
       } else {
         if (!identity) return yield* denied;
+        // The verified address is the invitation, so a full-access member needs no code.
+        if (fullAccess)
+          yield* sql`UPDATE threadcrew_profiles SET issuer=${identity.issuer},subject=${identity.subject} WHERE email=${identity.email} AND subject IS NULL`;
         const [row] = yield* sql<{
           id: string;
         }>`SELECT member_id AS id FROM threadcrew_profiles WHERE issuer=${identity.issuer} AND subject=${identity.subject} AND email=${identity.email}`;
         if (!row) return yield* denied;
         memberId = row.id;
       }
-      const expiresAt = now + 30 * DAY;
-      const live =
-        yield* sql`UPDATE threadcrew_members SET status='active',expires_at=${expiresAt} WHERE id=${memberId} AND expires_at>${now} RETURNING id`;
-      if (!live.length) return yield* denied;
+      const expiresAt = fullAccess ? NEVER : now + 30 * DAY;
+      const [live] = yield* sql<{
+        name: string;
+      }>`UPDATE threadcrew_members SET status='active',expires_at=${expiresAt} WHERE id=${memberId} AND expires_at>${now} RETURNING name`;
+      if (!live) return yield* denied;
+      if (fullAccess) {
+        yield* audit("joined", memberId);
+        return { memberId, name: live.name };
+      }
       const token = yield* issue("viewer");
       yield* sql`INSERT INTO threadcrew_devices VALUES(${yield* random.uuidV4()},${memberId},${yield* hash(token)},0,${expiresAt})`;
       yield* audit("joined", memberId);
@@ -187,10 +240,16 @@ const make = Effect.gen(function* () {
   );
   const login = Effect.fn("TeamSharing.login")(function* (input: TeamLogin) {
     if (hub) return yield* denied;
-    const result = yield* auth(input).pipe(Effect.mapError(() => denied));
-    if (result.url !== undefined) return { url: result.url, state: result.state };
+    const result = yield* auth(input).pipe(
+      Effect.tapError(({ reason }) => Effect.logWarning("Team sign-in refused", { reason })),
+      Effect.mapError(() => denied),
+    );
+    if ("url" in result && result.url !== undefined)
+      return { url: result.url, state: result.state };
     if (input.type !== "finish") return yield* denied;
-    return yield* activate(input.invite, result);
+    return yield* activate(input.invite, result).pipe(
+      Effect.tapError(({ reason }) => Effect.logWarning("Team sign-in not admitted", { reason })),
+    );
   });
   const logout = Effect.fn("TeamSharing.logout")(
     function* (token: string) {
@@ -338,7 +397,7 @@ const make = Effect.gen(function* () {
   const owner: TeamMember = {
     memberId: nodeId,
     name: settings.owner ?? "Team owner",
-    expiresAt: 253402300799000,
+    expiresAt: NEVER,
     status: "active",
     roleId: null,
     contributor: false,
@@ -465,7 +524,7 @@ const make = Effect.gen(function* () {
       hosts: [
         {
           hostId: nodeId,
-          name: settings.name ?? "Team",
+          name: settings.name ?? DEFAULT_NAME,
           owner: settings.owner ?? "Owner",
           online: true,
         },
@@ -589,7 +648,12 @@ const make = Effect.gen(function* () {
             at: number;
           }>`SELECT seq,action,subject,at FROM threadcrew_audit WHERE space=${space} ORDER BY seq DESC LIMIT 100`;
           const control = sandbox.status();
+          const actions = yield* sql<NonNullable<TeamDashboard["actions"]>[number]>`
+            SELECT a.seq,a.actor,a.action,a.thread_id AS threadId,t.title,a.at FROM threadcrew_actions a
+            LEFT JOIN orchestration_v2_projection_threads t ON t.thread_id=a.thread_id ORDER BY a.seq DESC LIMIT 200`;
           return {
+            fullAccess,
+            actions,
             ...(control === undefined ? {} : { control }),
             members: members ?? [],
             shares,
@@ -620,7 +684,7 @@ const make = Effect.gen(function* () {
         case "device": {
           const memberId = command.type === "invite" ? yield* random.uuidV4() : command.memberId;
           const invite = yield* issue("invite");
-          const expiresAt = now + DAY;
+          const expiresAt = now + (fullAccess ? 30 : 1) * DAY;
           if (command.type === "invite") {
             if (Boolean(oidc) !== Boolean(command.email)) return yield* denied;
             yield* sql`INSERT INTO threadcrew_members VALUES(${memberId},${command.name},${memberId},'pending',${expiresAt})`;
@@ -719,6 +783,9 @@ const make = Effect.gen(function* () {
         : update(command);
   return TeamSharing.of({
     oidc: Boolean(oidc && !hub),
+    fullAccess,
+    memberName,
+    record,
     admin,
     read,
     write,
@@ -738,6 +805,9 @@ export const serverLayer = Layer.unwrap(
           TeamSharing,
           TeamSharing.of({
             oidc: false,
+            fullAccess: false,
+            memberName: Effect.fn("TeamSharing.memberName")(() => Effect.undefined),
+            record: Effect.fn("TeamSharing.record")(() => Effect.void),
             admin: disabled,
             read: disabled,
             write: disabled,

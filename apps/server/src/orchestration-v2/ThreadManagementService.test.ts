@@ -5,6 +5,7 @@ import {
   EnvironmentId,
   EventId,
   MessageId,
+  RuntimeRequestId,
   type OrchestrationV2Command,
   type OrchestrationV2TurnItem,
   ProjectId,
@@ -143,6 +144,19 @@ it("stamps authoritative provenance on commands that create threads or messages"
   expect(stamped).not.toHaveProperty("delegatedFrom");
   expect(stamped).not.toHaveProperty("initialMessage");
   expect(stamped).not.toHaveProperty("workflowRun");
+
+  const answer = ThreadManagementService.withCreationProvenance(
+    {
+      type: "runtime-request.respond",
+      commandId: CommandId.make("command:thread-management:answer"),
+      threadId: command.threadId,
+      requestId: RuntimeRequestId.make("request:thread-management"),
+      decision: "accept",
+      respondedBy: "Somebody else",
+    },
+    { createdBy: "user", creationSource: "web" },
+  );
+  expect(answer).not.toHaveProperty("respondedBy");
 });
 
 it.effect(

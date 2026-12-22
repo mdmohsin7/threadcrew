@@ -1730,6 +1730,18 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:scheduled-tasks:live",
       tag: WS_METHODS.scheduledTasksSubscribe,
     }),
+    projectCredentials: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:project-credentials",
+      tag: WS_METHODS.projectCredentialsList,
+    }),
+    feedbackInboxLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:feedback-inbox:live",
+      tag: WS_METHODS.feedbackInboxSubscribe,
+    }),
+    feedbackInboxText: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:feedback-inbox:text",
+      tag: WS_METHODS.feedbackInboxRead,
+    }),
     homeWidgetsLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
       label: "environment-data:server:home-widgets:live",
       tag: WS_METHODS.homeWidgetsSubscribe,
@@ -2151,6 +2163,14 @@ export function createServerEnvironmentAtoms<R, E>(
       tag: WS_METHODS.workflowsDeleteDefinition,
       scheduler: workflowDefinitionScheduler,
       concurrency: workflowDefinitionConcurrency,
+    }),
+    updateProjectCredentials: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:project-credentials:update",
+      tag: WS_METHODS.projectCredentialsUpdate,
+    }),
+    updateFeedbackInbox: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:feedback-inbox:update",
+      tag: WS_METHODS.feedbackInboxUpdate,
     }),
     teamAdmin: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:team:admin",

@@ -1605,6 +1605,8 @@ export const OrchestrationV2RuntimeRequest = Schema.Struct({
   decision: Schema.optional(ProviderApprovalDecision),
   feedback: Schema.optional(Schema.String),
   answers: Schema.optional(ProviderUserInputAnswers),
+  /** The team member who answered. Absent outside a shared team server. */
+  respondedBy: Schema.optional(Schema.String),
 });
 export type OrchestrationV2RuntimeRequest = typeof OrchestrationV2RuntimeRequest.Type;
 
@@ -4026,6 +4028,8 @@ export const OrchestrationV2Command = Schema.Union([
     attachmentsByQuestionId: Schema.optional(UserInputAttachments),
     /** Who answered, stamped by the server. Absent when the responder is unknown. */
     createdBy: Schema.optional(OrchestrationV2Actor),
+    /** The team member's name, stamped by the server; a client's own value is dropped. */
+    respondedBy: Schema.optional(Schema.String),
     creationSource: Schema.optional(OrchestrationV2CreationSource),
   }),
   Schema.Struct({

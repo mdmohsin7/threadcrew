@@ -39,6 +39,7 @@ import { readEnvironmentScope } from "../state/session";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
 import { useThreadSelectionStore } from "../threadSelectionStore";
 import { resolveThreadRouteTarget } from "../threadRoutes";
+import { readWorkspaces } from "../state/workspaces";
 import { useUiStateStore } from "../uiStateStore";
 import { type CommandHandler, registerCommands } from "./dispatcher";
 
@@ -82,6 +83,7 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
       : false;
   };
   const readThreadContext = () => {
+    const { excludedEnvironmentIds } = readWorkspaces();
     const lastUsedProjectKey = readLastUsedProjectKey();
     const target = readRouteTarget();
     const drafts = useComposerDraftStore.getState();
@@ -95,7 +97,7 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
       activeDraftThread,
       activeThread: activeThread ?? undefined,
       defaultProjectRef: resolveDefaultProjectRef(
-        readProjects(),
+        readProjects().filter((project) => !excludedEnvironmentIds.has(project.environmentId)),
         useUiStateStore.getState().projectOrder,
         lastUsedProjectKey,
         appAtomRegistry.get(defaultProjectFallbackReadyAtom(lastUsedProjectKey)),
@@ -157,7 +159,10 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
       "chat.new": (event) => {
         const { sidebarExcludedEnvironmentIds, sidebarProjectScopeKeys } =
           useUiStateStore.getState();
-        const excludedEnvironmentIds = new Set(sidebarExcludedEnvironmentIds);
+        const excludedEnvironmentIds = new Set([
+          ...sidebarExcludedEnvironmentIds,
+          ...readWorkspaces().excludedEnvironmentIds,
+        ]);
         const groups = readProjectGroups(excludedEnvironmentIds);
         const settings = getClientSettings();
         const scopeKeys = resolveSidebarProjectScopeKeys({

@@ -97,6 +97,13 @@ const PEER_LINK_RENEWAL_STEP = Duration.days(1);
 const RENEWABLE_ACCESS_TOKEN_TTL = Duration.hours(1);
 const RENEWABLE_SESSION_WINDOW = Duration.days(30);
 const PAIRING_LINK_SUBJECT = "one-time-token";
+/** Devices a team member signed in. The member id follows, so removing them finds every device. */
+const TEAM_MEMBER_SUBJECT_PREFIX = "team-member:";
+export const teamMemberSubject = (memberId: string) => `${TEAM_MEMBER_SUBJECT_PREFIX}${memberId}`;
+export const teamMemberId = (subject: string): string | undefined =>
+  subject.startsWith(TEAM_MEMBER_SUBJECT_PREFIX)
+    ? subject.slice(TEAM_MEMBER_SUBJECT_PREFIX.length)
+    : undefined;
 
 export interface McpClientSession {
   readonly sessionId: AuthSessionId;
@@ -600,6 +607,8 @@ export class EnvironmentAuth extends Context.Service<
       input?: AuthCreatePairingCredentialInput,
       /** Only a proof from this key redeems the code. */
       proofKeyThumbprint?: string,
+      /** The session asking. A team member's extra devices stay theirs. */
+      issuerSubject?: string,
     ) => Effect.Effect<
       AuthPairingCredentialResult,
       ServerAuthInternalError | ManagedLimits.ManagedPolicyRefusedError
@@ -1204,7 +1213,8 @@ export const make = Effect.gen(function* () {
               const renewable =
                 input?.proofKeyThumbprint !== undefined &&
                 grant.method === "one-time-token" &&
-                grant.subject === PAIRING_LINK_SUBJECT;
+                (grant.subject === PAIRING_LINK_SUBJECT ||
+                  teamMemberId(grant.subject) !== undefined);
               if (renewable && input?.consumeProof !== undefined) {
                 yield* input.consumeProof;
               }
@@ -1467,6 +1477,7 @@ export const make = Effect.gen(function* () {
   const issuePairingCredential: EnvironmentAuth["Service"]["issuePairingCredential"] = (
     input,
     proofKeyThumbprint,
+    issuerSubject = PAIRING_LINK_SUBJECT,
   ) =>
     createPairingLink({
       ...(proofKeyThumbprint ? { proofKeyThumbprint } : {}),
@@ -1476,7 +1487,9 @@ export const make = Effect.gen(function* () {
       subject:
         input?.purpose === "peer-link" && input.access
           ? `${PEER_LINK_PAIRING_SUBJECT_PREFIX}${input.access}`
-          : "one-time-token",
+          : teamMemberId(issuerSubject) === undefined
+            ? PAIRING_LINK_SUBJECT
+            : issuerSubject,
       ...(input?.label ? { label: input.label } : {}),
       ...(input?.access && input.purpose !== "peer-link" ? { mcpApproval: input.access } : {}),
     }).pipe(

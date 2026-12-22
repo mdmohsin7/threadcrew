@@ -11,6 +11,7 @@ import * as HttpTraceContext from "effect/http/HttpTraceContext";
 import { withRelayClientTracing } from "@t3tools/shared/relayTracing";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
+import * as FeedbackInbox from "../feedbackInbox/FeedbackInbox.ts";
 import * as Metrics from "../observability/Metrics.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as Workflows from "../workflows/Workflows.ts";
@@ -41,6 +42,7 @@ export const layer = HttpApiBuilder.group(
     const scheduledTasks = yield* ScheduledTaskService.ScheduledTaskService;
     const relayDeliveryProof = yield* RelayDeliveryProof.RelayDeliveryProof;
     const workflows = yield* Workflows.Workflows;
+    const feedbackInbox = yield* FeedbackInbox.FeedbackInbox;
     const managedPolicy = yield* ManagedPolicy.ManagedPolicy;
     /**
      * The endpoint is raw so the signature is checked over the exact body
@@ -138,6 +140,45 @@ export const layer = HttpApiBuilder.group(
         return Option.isNone(started.success)
           ? json(404, { error: "hook_not_found" }, "not_found")
           : json(202, { runId: started.success.value.runId }, "accepted");
+      }
+      if (params.hookId.startsWith(FeedbackInbox.HOOK_PREFIX)) {
+        if (ManagedPolicy.deniedBy(managedPolicy, "webhookTasks") !== undefined) {
+          return json(403, { error: "blocked_by_policy" }, "blocked_by_policy");
+        }
+        if (request.method === "GET") {
+          return json(405, { error: "method_not_allowed" }, "method_not_allowed", {
+            allow: "POST, PUT, PATCH",
+          });
+        }
+        const delivered = yield* feedbackInbox
+          .deliver({
+            hookId: params.hookId,
+            token: params.token,
+            request: {
+              method: request.method,
+              path: "",
+              query: "",
+              headers,
+              bodyText: new TextDecoder().decode(body.value),
+            },
+          })
+          .pipe(
+            Effect.catch(() =>
+              Effect.logWarning("Feedback delivery failed", { hookId: params.hookId }).pipe(
+                Effect.as("error" as const),
+              ),
+            ),
+          );
+        switch (delivered) {
+          case "not_found":
+            return json(404, { error: "hook_not_found" }, "not_found");
+          case "rate_limited":
+            return json(429, { error: "rate_limited" }, "rate_limited", { "retry-after": "60" });
+          case "error":
+            return json(500, { error: "internal_error" }, "error");
+          default:
+            return json(200, { status: delivered }, delivered);
+        }
       }
       const result = yield* scheduledTasks
         .triggerWebhook({

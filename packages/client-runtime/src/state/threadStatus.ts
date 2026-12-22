@@ -1,4 +1,8 @@
-import { resolveThreadConnectionStatus, type EnvironmentThreadShell } from "./models.ts";
+import {
+  resolveThreadConnectionStatus,
+  threadRuntimeIsActive,
+  type EnvironmentThreadShell,
+} from "./models.ts";
 import { hasUnseenRunFailure } from "./threadSettled.ts";
 
 export type ThreadListStatus =
@@ -80,6 +84,22 @@ export function resolveThreadRequest(thread: ThreadListStatusInput) {
     return "request";
   }
   return null;
+}
+
+export type ThreadNeed = NonNullable<ReturnType<typeof resolveThreadRequest>> | "plan";
+
+/** What a thread waits on a person for, or null. A finished plan waits until someone acts on it. */
+export function resolveThreadNeed(
+  thread: ThreadListStatusInput &
+    Pick<EnvironmentThreadShell, "hasActionableProposedPlan" | "interactionMode">,
+): ThreadNeed | null {
+  const request = resolveThreadRequest(thread);
+  if (request !== null) return request;
+  return thread.interactionMode === "plan" &&
+    thread.hasActionableProposedPlan &&
+    !threadRuntimeIsActive(thread.runtime)
+    ? "plan"
+    : null;
 }
 
 export function resolveThreadListStatus(thread: ThreadListStatusInput): ThreadListStatus {

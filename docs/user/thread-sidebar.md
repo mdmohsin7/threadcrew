@@ -8,6 +8,12 @@ On web and desktop, open **Projects** beside Search. If you have multiple enviro
 
 The app remembers your choices on this device. New environments appear by default. If you hide the last environment that contains your selected project, the filter switches to **All projects**. If you uncheck every environment, the app remembers the project and restores it when you select an environment that contains it.
 
+### Switch between personal and team workspaces
+
+When the app is connected to both your own machines and a [full-access team server](./team-sharing.md#give-the-whole-team-full-access), a workspace menu appears at the top of the sidebar on web and desktop. Pick **Personal** or the team to see only its threads, drafts and projects, or **All workspaces** to see both. The command palette can switch too.
+
+This changes what you see on this device. It doesn't give the team access to your own machines. To keep it that way, add the team server to your own app under **Settings → Connections**. Don't add your own machines to a page the team server serves, because team members can change that page. An existing thread stays open when you switch. An unsent new thread switches to a project in the workspace you picked, and anything you typed is kept as a draft in the old one.
+
 ## Start a thread
 
 - **Web and desktop**: **New thread** opens the project picker when you have multiple open projects (unless the sidebar is filtered to one project). `Shift`-click to start in the current project. To reuse an existing worktree, choose **New thread in this worktree** from the branch toolbar.
@@ -45,6 +51,12 @@ If a turn fails because its workspace folder is missing, T3 pauses sending and s
 - **Undo** (web/desktop): Unpinning, settling, snoozing, archiving, or discarding a draft shows a 5-second **Undo** toast (`mod+z`).
 - **Titles**: Choose **Regenerate title** from a thread's menu, or customize title style in **Settings → Threads → Text generation → Thread title instructions** (global or per-project).
 
+### See everything that needs you
+
+On web and desktop, **Needs you** at the top of the sidebar shows how many threads are waiting on a person. Open it for a page that lists them, longest wait first: approvals, questions, finished plans, guest messages, and steps only you can do. Approve or decline a command, pick an option, or type a reply right there. Plans and questions with several parts open the thread instead. The page covers every project in the workspace you have open, even if the sidebar is filtered to one project.
+
+To put off a question or a plan, snooze its thread. An approval stays until someone approves or declines it. Answered items stay on the page, marked with the answer, until you leave it. On a [shared team server](./team-sharing.md), they leave everyone's count at once and say who answered.
+
 ### Working section (beta)
 
 Enabled by default (**Settings → General → Working section**, per device). Unpinned threads that are actively running—or waiting on subagents, watched PRs, or monitors—collapse into a **Working** section below Active, and return to the top of Active when they finish, fail, or need input. Threads in a group (beta) stay with their group in Active or Pinned.
@@ -75,9 +87,13 @@ While the setting is off for a machine, its threads list as normal threads on ev
 
 Mobile cannot start a thread in a group, drag threads, add several selected threads to a group, or pin, settle, or snooze a whole group; use web or desktop for those. Threads on a machine with an older server cannot join a group until you update it. Rename and ungroup do not reach archived threads, or older settled threads this device has not loaded.
 
-### Group threads by project (beta)
+### Group threads by project
 
-Enable **Settings → Labs → Boring sidebar (group by project)** on web, desktop, or mobile (per device) to group active threads into collapsible project folders. Pinned threads stay above; Snoozed and Settled stay below. In this mode, the Working section and active thread reordering are disabled (dragging a thread onto the composer on web/desktop still works). On web and desktop, drop a thread on another project's folder to open **Move to project…** with that project chosen.
+On web and desktop, the sidebar lists active threads under their project's title. The icon before each thread shows what it is doing: a blue ring while it works, a yellow shield when it needs your approval, a red mark when it failed, a green check when it finished something you have not read, and a small gray circle when it is idle. Hover over the icon to read the status. Click a project title to collapse it; it then shows how many threads it holds and a dot for the most urgent one. A project with no active threads is hidden unless you pin it.
+
+To go back to a single list, choose **Show sidebar threads in one list** in the command palette, or turn off **Settings → Labs → Boring sidebar (group by project)**. The choice is per device. On mobile, grouping is off until you turn on that Labs setting.
+
+Pinned threads stay above the projects; Snoozed and Settled stay below. While threads are grouped, the Working section and active thread reordering are disabled (dragging a thread onto the composer on web/desktop still works). On web and desktop, drop a thread on another project's folder to open **Move to project…** with that project chosen.
 
 On web and desktop, set **Settings → General → Project order** to **Manual**, then drag a project heading onto another heading to move the folder and its threads. Pinned projects stay above unpinned projects.
 

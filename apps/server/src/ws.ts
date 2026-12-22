@@ -159,6 +159,8 @@ import * as CheckpointStore from "./checkpointing/CheckpointStore.ts";
 import * as NativeChildWorkQuery from "./orchestration-v2/NativeChildWorkQuery.ts";
 import * as ServerConfig from "./config.ts";
 import * as EnvironmentTheme from "./environmentTheme.ts";
+import * as FeedbackInbox from "./feedbackInbox/FeedbackInbox.ts";
+import * as ProjectCredentials from "./projectCredentials/ProjectCredentials.ts";
 import * as HomeWidgets from "./homeWidgets.ts";
 import * as Keybindings from "./keybindings.ts";
 import * as ExternalLauncher from "./process/externalLauncher.ts";
@@ -177,6 +179,7 @@ import * as WorkflowRuntime from "./workflows/WorkflowRuntime.ts";
 import * as SecretRequests from "./secrets/SecretRequests.ts";
 import * as FeedbackStore from "./feedback/FeedbackStore.ts";
 import { TeamSharing } from "./team/TeamSharing.ts";
+import * as TeamAccess from "./team/access.ts";
 import * as GuestShareService from "./guest/GuestShareService.ts";
 import {
   SHELL_EVENT_BATCH_SIZE,
@@ -3169,6 +3172,20 @@ export const layerOrchestrationDispatchWsRpc = (options: {
       const threadLaunch = yield* ThreadLaunchService.ThreadLaunchService;
       const startup = yield* ServerRuntimeStartup.ServerRuntimeStartup;
       const analytics = yield* AnalyticsService.AnalyticsService;
+      const teams = yield* TeamSharing;
+      const recordTeamAction = (command: OrchestrationV2Command) => {
+        const action = TeamAccess.teamAction(command);
+        return action === undefined || !("threadId" in command)
+          ? Effect.void
+          : teams.record(currentSession, action, command.threadId);
+      };
+      const withResponder = Effect.fn("ws.withResponder")(function* (
+        command: OrchestrationV2Command,
+      ) {
+        if (command.type !== "runtime-request.respond") return command;
+        const respondedBy = yield* teams.memberName(currentSession);
+        return respondedBy === undefined ? command : { ...command, respondedBy };
+      });
       const recordClientCommandAnalytics = (command: OrchestrationV2Command) => {
         const usage = commandFeatureUsage(command);
         return Effect.all(
@@ -3210,17 +3227,20 @@ export const layerOrchestrationDispatchWsRpc = (options: {
                 .enqueueCommand(
                   (command.type === "prepared-run.retry"
                     ? threadLaunch.retryPreparation(command)
-                    : ThreadMessageIntake.dispatchCommand(
+                    : withResponder(
                         ThreadManagementService.withCreationProvenance(command, {
                           createdBy: "user",
                           creationSource:
                             ("creationSource" in command ? command.creationSource : undefined) ??
                             "web",
                         }),
-                        {
-                          managesProviders:
-                            currentSession.scopes.includes(AuthProvidersManageScope),
-                        },
+                      ).pipe(
+                        Effect.flatMap((stamped) =>
+                          ThreadMessageIntake.dispatchCommand(stamped, {
+                            managesProviders:
+                              currentSession.scopes.includes(AuthProvidersManageScope),
+                          }),
+                        ),
                       )
                   ).pipe(
                     Effect.provide(intakeContext),
@@ -3232,7 +3252,12 @@ export const layerOrchestrationDispatchWsRpc = (options: {
                 )
                 .pipe(
                   Effect.tap((result) =>
-                    result.replayed ? Effect.void : recordClientCommandAnalytics(command),
+                    result.replayed
+                      ? Effect.void
+                      : Effect.andThen(
+                          recordTeamAction(command),
+                          recordClientCommandAnalytics(command),
+                        ),
                   ),
                   Effect.map((result) => ({ sequence: result.sequence })),
                   Effect.mapError((cause) => {
@@ -3384,6 +3409,8 @@ const layerWsRpc = (
         const providerSessionManager = yield* ProviderSessionManager.ProviderSessionManagerV2;
         const scheduledTasks = yield* ScheduledTasks.ScheduledTaskService;
         const homeWidgets = yield* HomeWidgets.HomeWidgetService;
+        const feedbackInbox = yield* FeedbackInbox.FeedbackInbox;
+        const projectCredentials = yield* ProjectCredentials.ProjectCredentials;
         const workflows = yield* Workflows.Workflows;
         const workflowDefinitions = yield* WorkflowRuntime.WorkflowDefinitions;
         // The service's messages are built from its own attributes, so they are safe to send.
@@ -3838,6 +3865,9 @@ const layerWsRpc = (
                                   : analytics.record("client.turn.requested", originProps),
                               ),
                               Effect.ignore,
+                              Effect.andThen(
+                                teams.record(currentSession, "started", result.threadId),
+                              ),
                             ),
                     ),
                     Effect.map((result) => ({
@@ -3999,10 +4029,37 @@ const layerWsRpc = (
             Effect.annotateCurrentSpan({ "scheduled_task.id": input.id }).pipe(
               Effect.andThen(scheduledTasks.rotateWebhookToken(input)),
             ),
-          [WS_METHODS.teamAdmin]: (input) =>
+          [WS_METHODS.projectCredentialsList]: (input) => projectCredentials.list(input.projectId),
+          [WS_METHODS.projectCredentialsUpdate]: (input) =>
             teams
-              .admin(input)
-              .pipe(Effect.mapError(({ reason }) => new TeamAdminError({ reason }))),
+              .memberName(currentSession)
+              .pipe(Effect.flatMap((actor) => projectCredentials.update(input, actor))),
+          [WS_METHODS.feedbackInboxSubscribe]: (_input) => feedbackInbox.subscribe(),
+          [WS_METHODS.feedbackInboxRead]: (input) => feedbackInbox.read(input.itemId),
+          [WS_METHODS.feedbackInboxUpdate]: (input) =>
+            teams.memberName(currentSession).pipe(
+              Effect.flatMap((actor) => feedbackInbox.update(input, actor)),
+              Effect.tap(({ threadId }) =>
+                threadId === undefined
+                  ? Effect.void
+                  : teams.record(currentSession, "started", threadId),
+              ),
+            ),
+          [WS_METHODS.teamAdmin]: (input) =>
+            teams.admin(input).pipe(
+              Effect.tap(() =>
+                input.type === "remove"
+                  ? TeamAccess.revokeMember(input.memberId).pipe(
+                      Effect.provideService(EnvironmentAuth.EnvironmentAuth, serverAuth),
+                    )
+                  : Effect.void,
+              ),
+              Effect.mapError((error) =>
+                error._tag === "TeamSharingError"
+                  ? new TeamAdminError({ reason: error.reason })
+                  : new TeamAdminError({ reason: "storage" }),
+              ),
+            ),
           [WS_METHODS.guestShareCreate]: (input) =>
             Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
               Effect.andThen(guestShares.create(input)),

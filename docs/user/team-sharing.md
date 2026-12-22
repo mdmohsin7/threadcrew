@@ -43,7 +43,21 @@ export THREADCREW_TEAM_CONFIG="$HOME/.threadcrew-hub.json"
 t3 serve
 ```
 
+If your provider verifies every address but refuses sign-in because it leaves out `email_verified`, add `"trustEmail": true` to `oidc`. Cloudflare Access with **One-time PIN** as its only login method may need this. Don't use it with a provider where people can enter an address without proving it's theirs.
+
 Without `oidc`, anyone who redeems a code first gets access under the name you entered. Reserve this mode for trusted trials. Never put invitations, machine keys or viewer tokens in links.
+
+## Give the whole team full access
+
+For a small team that shares everything, add `"fullAccess": true` to the hub’s configuration and restart. Members then use the normal app instead of the `/team` viewer, with every thread and project on that server. The sharing choices below no longer apply.
+
+**Full access means full trust.** Members can run agents and commands, read the server’s files and manage the team. Use a dedicated account that holds only company work and limited credentials.
+
+- **Invite:** open **Manage team → Members** and enter a name and email. With OIDC, the person opens `/team` and signs in with that address within 30 days. No code is needed. Without OIDC, send them the one-time code and use **Add device** for each extra device.
+- **Add a phone or desktop app:** each member creates a pairing link from their own session in **Settings → Sharing & access**. Links the owner creates are logged under the device’s name instead of the member’s.
+- **Name the workspace:** `name` in the configuration is what members see when they [switch workspaces](./thread-sidebar.md#switch-between-personal-and-team-workspaces). Give several servers the same name to show them as one team.
+- **See who did what:** **Manage team → Activity** lists who started threads, sent prompts, approved plans, answered requests or stopped agents. Work started by schedules, webhooks or other agents is not listed. The log is a convenience, not tamper-proof evidence.
+- **Remove someone:** choose **Remove** under **Members** to sign out all their devices. Change any credentials they could read on the server. Remove members before you turn `fullAccess` off, because their devices stay signed in otherwise.
 
 ## Invite people
 

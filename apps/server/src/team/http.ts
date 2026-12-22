@@ -18,6 +18,7 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpIncomingMessage from "effect/http/HttpIncomingMessage";
 
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
+import * as Access from "./access.ts";
 import * as TeamSharing from "./TeamSharing.ts";
 
 const headers = { "cache-control": "no-store" };
@@ -52,9 +53,24 @@ const admin = HttpRouter.add(
     const command = yield* body(request).pipe(Effect.flatMap(decodeAdmin), Effect.option);
     if (command._tag === "None") return reject(400);
     const service = yield* TeamSharing.TeamSharing;
-    return yield* service.admin(command.value).pipe(Effect.flatMap(respond));
-  }).pipe(Effect.catchTags({ TeamSharingError: onFailure })),
+    const result = yield* service.admin(command.value);
+    if (command.value.type === "remove") yield* Access.revokeMember(command.value.memberId);
+    return yield* respond(result);
+  }).pipe(
+    Effect.catchTags({ TeamSharingError: onFailure }),
+    Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, () => Effect.succeed(reject(500))),
+  ),
 );
+
+const admit = <T extends object>(
+  result: T | { readonly memberId: string; readonly name: string },
+) =>
+  "memberId" in result
+    ? Access.pairMember(result).pipe(
+        Effect.flatMap(respond),
+        Effect.orElseSucceed(() => reject(500)),
+      )
+    : respond(result);
 
 const redeem = HttpRouter.add(
   "POST",
@@ -64,7 +80,7 @@ const redeem = HttpRouter.add(
     const data = yield* body(request).pipe(Effect.flatMap(decodeRedeem), Effect.option);
     if (data._tag === "None") return reject(400);
     const service = yield* TeamSharing.TeamSharing;
-    return yield* service.redeem(data.value.invite).pipe(Effect.flatMap(respond));
+    return yield* service.redeem(data.value.invite).pipe(Effect.flatMap(admit));
   }).pipe(Effect.catchTags({ TeamSharingError: onFailure })),
 );
 
@@ -93,7 +109,7 @@ const login = HttpRouter.add(
     );
     if (input._tag === "None") return reject(400);
     const service = yield* TeamSharing.TeamSharing;
-    return yield* service.login(input.value).pipe(Effect.flatMap(respond));
+    return yield* service.login(input.value).pipe(Effect.flatMap(admit));
   }).pipe(Effect.catchTags({ TeamSharingError: onFailure })),
 );
 const bridge = HttpRouter.add(
@@ -146,7 +162,7 @@ const options = HttpRouter.add(
   `${TEAM_API}/options`,
   Effect.gen(function* () {
     const service = yield* TeamSharing.TeamSharing;
-    return yield* respond({ oidc: service.oidc });
+    return yield* respond({ oidc: service.oidc, fullAccess: service.fullAccess });
   }),
 );
 export const routes = Layer.mergeAll(options, admin, redeem, read, login, bridge, write, logout);

@@ -106,6 +106,9 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [ORCHESTRATION_V2_WS_METHODS.forceStopThread]: AuthOrchestrationOperateScope,
   // A guest link hands thread access to someone outside, like a pairing link.
   [WS_METHODS.teamAdmin]: AuthAccessWriteScope,
+  // Picking feedback up starts an agent on it.
+  [WS_METHODS.feedbackInboxUpdate]: AuthOrchestrationOperateScope,
+  [WS_METHODS.projectCredentialsUpdate]: AuthOrchestrationOperateScope,
   [WS_METHODS.guestShareCreate]: AuthAccessWriteScope,
   [WS_METHODS.peerLinksLink]: AuthAccessWriteScope,
   [WS_METHODS.peerLinksUnlink]: AuthAccessWriteScope,

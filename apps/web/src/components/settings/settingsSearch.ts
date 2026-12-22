@@ -1567,6 +1567,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("commands scripts setup run dev server checkout worktree t3.json import")],
   },
   {
+    id: "project-credentials",
+    title: msg("Credentials"),
+    to: "/settings/projects",
+    searchTerms: [msg("aws account login secrets environment variables api key database password")],
+  },
+  {
     id: "project-repositories",
     title: msg("Repositories"),
     to: "/settings/projects",

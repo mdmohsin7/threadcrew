@@ -32,6 +32,7 @@ import {
 import {
   buildBranchNamePrompt,
   buildCommitMessagePrompt,
+  buildFeedbackSortPrompt,
   buildPrContentPrompt,
   buildThreadTitlePrompt,
 } from "@t3tools/provider-core/server/textGenerationPrompts";
@@ -395,6 +396,15 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
         modelSelection: input.modelSelection,
       });
     });
+  const sortFeedback: ProviderTextGeneration["sortFeedback"] = Effect.fn(
+    "MuseTextGeneration.sortFeedback",
+  )(function* (input) {
+    return yield* runMuseJson({
+      operation: "sortFeedback",
+      ...buildFeedbackSortPrompt(input),
+      modelSelection: input.modelSelection,
+    });
+  });
   const generateReviewGuide: ProviderTextGeneration["generateReviewGuide"] = () =>
     Effect.fail(investigationUnsupported("generateReviewGuide", "Muse Code"));
   return {
@@ -404,5 +414,6 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
     generateThreadTitle,
     generateReviewGuide,
     generateTranscriptionPostProcessing,
+    sortFeedback,
   } satisfies ProviderTextGeneration;
 });

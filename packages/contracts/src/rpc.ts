@@ -254,6 +254,21 @@ import {
   GuestShareCreateResult,
 } from "./guestShare.ts";
 import { TeamAdminCommand, TeamAdminError, TeamAdminResult } from "./teamSharing.ts";
+import {
+  FeedbackInboxCommand,
+  FeedbackInboxError,
+  FeedbackInboxReadInput,
+  FeedbackInboxReadResult,
+  FeedbackInboxResult,
+  FeedbackInboxSnapshot,
+} from "./feedbackInbox.ts";
+import {
+  ProjectCredentialsCommand,
+  ProjectCredentialsError,
+  ProjectCredentialsListInput,
+  ProjectCredentialsResult,
+  ProjectCredentialsSnapshot,
+} from "./projectCredentials.ts";
 import { PullRequestReviewGuideResult } from "./pullRequestReviewGuide.ts";
 import {
   PullRequestActionInput,
@@ -728,6 +743,11 @@ export const WS_METHODS = {
   secretsStorePasted: "secrets.storePasted",
   agentFeedbackAnswerRequest: "agentFeedback.answerRequest",
   teamAdmin: "team.admin",
+  feedbackInboxSubscribe: "feedbackInbox.subscribe",
+  feedbackInboxUpdate: "feedbackInbox.update",
+  feedbackInboxRead: "feedbackInbox.read",
+  projectCredentialsList: "projectCredentials.list",
+  projectCredentialsUpdate: "projectCredentials.update",
   guestShareCreate: "guestShare.create",
   scheduledTasksListWebhookDeliveries: "scheduledTasks.listWebhookDeliveries",
   scheduledTasksGetWebhookDelivery: "scheduledTasks.getWebhookDelivery",
@@ -2725,6 +2745,37 @@ const WsTeamAdminRpc = Rpc.make(WS_METHODS.teamAdmin, {
   error: Schema.Union([TeamAdminError, EnvironmentAuthorizationError]),
 });
 
+const WsProjectCredentialsListRpc = Rpc.make(WS_METHODS.projectCredentialsList, {
+  payload: ProjectCredentialsListInput,
+  success: ProjectCredentialsSnapshot,
+  error: Schema.Union([ProjectCredentialsError, EnvironmentAuthorizationError]),
+});
+
+const WsProjectCredentialsUpdateRpc = Rpc.make(WS_METHODS.projectCredentialsUpdate, {
+  payload: ProjectCredentialsCommand,
+  success: ProjectCredentialsResult,
+  error: Schema.Union([ProjectCredentialsError, EnvironmentAuthorizationError]),
+});
+
+const WsFeedbackInboxSubscribeRpc = Rpc.make(WS_METHODS.feedbackInboxSubscribe, {
+  payload: Schema.Struct({}),
+  success: FeedbackInboxSnapshot,
+  error: Schema.Union([FeedbackInboxError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
+const WsFeedbackInboxUpdateRpc = Rpc.make(WS_METHODS.feedbackInboxUpdate, {
+  payload: FeedbackInboxCommand,
+  success: FeedbackInboxResult,
+  error: Schema.Union([FeedbackInboxError, EnvironmentAuthorizationError]),
+});
+
+const WsFeedbackInboxReadRpc = Rpc.make(WS_METHODS.feedbackInboxRead, {
+  payload: FeedbackInboxReadInput,
+  success: FeedbackInboxReadResult,
+  error: Schema.Union([FeedbackInboxError, EnvironmentAuthorizationError]),
+});
+
 const WsGuestShareCreateRpc = Rpc.make(WS_METHODS.guestShareCreate, {
   payload: GuestShareCreateInput,
   success: GuestShareCreateResult,
@@ -2801,6 +2852,11 @@ export const WsRpcGroup = RpcGroup.make(
   WsIssueTrackersConnectRpc,
   WsIssueTrackersBindProjectRpc,
   WsTeamAdminRpc,
+  WsFeedbackInboxSubscribeRpc,
+  WsFeedbackInboxUpdateRpc,
+  WsFeedbackInboxReadRpc,
+  WsProjectCredentialsListRpc,
+  WsProjectCredentialsUpdateRpc,
   WsGuestShareCreateRpc,
   WsServerProbeRpc,
   WsServerGetConfigRpc,

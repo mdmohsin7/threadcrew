@@ -1,4 +1,6 @@
 import * as WorktreeBranchSync from "./WorktreeBranchSync.ts";
+import * as ProjectCredentials from "../projectCredentials/ProjectCredentials.ts";
+import * as FeedbackInbox from "../feedbackInbox/FeedbackInbox.ts";
 import * as TeamSharing from "../team/TeamSharing.ts";
 import * as GuestShareService from "../guest/GuestShareService.ts";
 import * as UsageLimitRecoveryWorker from "./UsageLimitRecoveryWorker.ts";
@@ -85,9 +87,15 @@ const layerWorkspaceFoldersProvided = WorkspaceFolders.layer.pipe(
   Layer.provide(Layer.mergeAll(ProjectStore.layer, TaskFolderStore.layer, GitVcsDriver.layer)),
 );
 
+const layerProjectCredentialsProvided = ProjectCredentials.layer.pipe(
+  Layer.provide(ProcessRunner.layer),
+  Layer.orDie,
+);
+
 const layerRuntimePolicyProvided = RuntimePolicy.layerFromProjectStore.pipe(
   Layer.provide(layerWorkspaceFoldersProvided),
   Layer.provide(AgentSourceControlEnvironment.layer),
+  Layer.provide(layerProjectCredentialsProvided),
   Layer.provide(ProjectStore.layer),
 );
 
@@ -452,6 +460,8 @@ export const layerProduction = Layer.mergeAll(
   layerThreadWorkspaceServiceProvided,
   layerSecretRequestsProvided,
   layerFeedbackStoreProvided,
+  layerProjectCredentialsProvided,
+  FeedbackInbox.layer.pipe(Layer.provide(layerThreadLaunchProvided), Layer.orDie),
   TeamSharing.serverLayer.pipe(Layer.provide(layerOrchestratorProvided), Layer.orDie),
   GuestShareService.layer.pipe(Layer.provide(layerOrchestratorProvided)),
   UsageLimitRecoveryWorker.layer.pipe(

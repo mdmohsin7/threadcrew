@@ -22,7 +22,7 @@ import { applyShellStreamEvent } from "./shellReducer.ts";
 import { canSnooze, effectiveSnoozed } from "./threadSettled.ts";
 import { isThreadWorking } from "./threadInbox.ts";
 import { filterVisibleThreadListThreads } from "./threadList.ts";
-import { resolveThreadListStatus } from "./threadStatus.ts";
+import { resolveThreadListStatus, resolveThreadNeed } from "./threadStatus.ts";
 import {
   childThreadInputsTitle,
   createEnvironmentThreadShellAtoms,
@@ -549,6 +549,20 @@ describe("v2 thread shell lists", () => {
     const done = child(null);
     expect(done.runtime).toBeNull();
     expect(resolveThreadListStatus(done)).toBe("ready");
+  });
+
+  it("waits on a person for a finished plan until the agent runs again", () => {
+    const planned = (status: "completed" | "running") =>
+      presentThreadShell(environmentId, {
+        ...v2ThreadShell,
+        interactionMode: "plan",
+        hasActionableProposedPlan: true,
+        activityRunStatus: status === "running" ? status : null,
+        status,
+      });
+    expect(resolveThreadNeed(planned("completed"))).toBe("plan");
+    expect(resolveThreadNeed(planned("running"))).toBeNull();
+    expect(resolveThreadNeed({ ...planned("completed"), interactionMode: "default" })).toBeNull();
   });
 
   it("asks for input while the agent waits on work only the user can finish", () => {
