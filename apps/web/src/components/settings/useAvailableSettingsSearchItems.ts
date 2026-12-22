@@ -13,6 +13,7 @@ import { usePeerLinkHosts } from "~/state/peerLinks";
 import { hasMcpFailuresAtom } from "~/state/presentation";
 import { useEnvironmentQuery } from "~/state/query";
 import { useEnvironmentScope } from "~/state/session";
+import { teamEnvironmentIdsAtom } from "../team/teamState";
 import { isWslSettingsRowVisible } from "./ConnectionsSettings.logic";
 import { isProviderSettingsEnvironmentAvailable } from "./ProviderSettingsPanel.logic";
 import {
@@ -42,6 +43,10 @@ export function useHasMcpGatewayEnvironment() {
           Object.keys(serverConfig.settings.mcpServers).length > 0),
     )
   );
+}
+
+export function useHasTeamEnvironment() {
+  return useAtomValue(teamEnvironmentIdsAtom).length > 0;
 }
 
 export function useAvailableSettingsSearchItems() {
@@ -77,6 +82,7 @@ export function useAvailableSettingsSearchItems() {
     ) === true;
   const hasSecretProvidersEnvironment = useHasSecretProvidersEnvironment();
   const hasMcpGatewayEnvironment = useHasMcpGatewayEnvironment();
+  const hasTeamEnvironment = useHasTeamEnvironment();
   const hasThreadAutoSettlement =
     getThreadAutoSettlementSearchAvailability(environments).eligibleEnvironmentIds.length > 0;
   const primaryEnvironmentId = usePrimaryEnvironmentId();
@@ -113,5 +119,6 @@ export function useAvailableSettingsSearchItems() {
     hasPrimaryEnvironment: primaryEnvironmentId !== null,
     hasSecretProvidersEnvironment,
     hasMcpGatewayEnvironment,
+    hasTeamEnvironment,
   });
 }

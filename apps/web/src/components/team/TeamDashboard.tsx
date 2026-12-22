@@ -7,7 +7,7 @@ import type {
   TeamDashboard,
   ThreadId,
 } from "@t3tools/contracts";
-import { msg, T, useGT, useMessages } from "gt-react";
+import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { ArrowLeftIcon, CopyIcon, LockKeyholeIcon, RefreshCwIcon, UsersIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { MessageResolver } from "~/i18n/messages";
@@ -15,10 +15,12 @@ import { useScratchProject } from "~/hooks/useScratchProject";
 import { SharedThreads } from "./TeamViewer";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { useStableCallback } from "~/hooks/useStableCallback";
+import { useEnvironments } from "~/state/environments";
 import { serverEnvironment } from "~/state/server";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { DialogWindow } from "../DialogWindow";
-import { SettingsRow } from "../settings/settingsLayout";
+import { SettingsSection } from "../settings/settingsLayout";
+import { useSearchableSetting } from "../settings/settingsSearch";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import {
@@ -31,29 +33,56 @@ import {
 } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { Radio, RadioGroup } from "../ui/radio-group";
-import { canManageTeamAtom } from "./teamState";
+import { canManageTeamAtom, teamEnvironmentIdsAtom } from "./teamState";
 import { teamShareDialog } from "./teamShareDialogState";
 
-export function TeamSettings({ environmentId }: { environmentId: EnvironmentId }) {
+export function TeamSettings() {
+  const environmentIds = useAtomValue(teamEnvironmentIdsAtom);
+  if (environmentIds.length === 0) {
+    return (
+      <p className="px-4 text-sm text-muted-foreground">
+        <T>Connect to a team server you can manage to see its members.</T>
+      </p>
+    );
+  }
+  return environmentIds.map((environmentId, index) => (
+    <TeamAccess key={environmentId} environmentId={environmentId} first={index === 0} />
+  ));
+}
+
+function TeamAccess({ environmentId, first }: { environmentId: EnvironmentId; first: boolean }) {
   const gt = useGT();
-  const allowed = useAtomValue(canManageTeamAtom(environmentId));
-  const [open, setOpen] = useState(false);
-  if (!allowed) return null;
+  const execute = useTeamAdmin(environmentId);
+  const setting = useSearchableSetting()("team-members");
+  const { environments } = useEnvironments();
+  const environment = environments.find((item) => item.environmentId === environmentId);
+  const address = environment?.displayUrl;
   return (
-    <>
-      <SettingsRow
-        title={gt`Team sharing`}
-        description={gt`Invite people and manage what they can open.`}
-        control={
-          <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-            <UsersIcon />
-            <T>Manage team</T>
-          </Button>
-        }
-      />
-      {open && <TeamDialog environmentId={environmentId} onClose={() => setOpen(false)} />}
-    </>
+    <SettingsSection
+      id={first ? setting.id : undefined}
+      title={environment?.label ?? setting.title}
+      description={gt`Invite people and manage what they can open.`}
+    >
+      <div className="p-4">
+        <Dashboard
+          inline
+          initialThread={undefined}
+          host={environmentId}
+          signInAddress={address && URL.canParse(address) ? new URL(address).origin : undefined}
+          onClose={() => {}}
+          execute={execute}
+        />
+      </div>
+    </SettingsSection>
   );
+}
+
+function useTeamAdmin(environmentId: EnvironmentId) {
+  const command = useAtomCommand(serverEnvironment.teamAdmin, { reportFailure: false });
+  return async (input: TeamAdminCommand, signal?: AbortSignal) => {
+    const result = await command({ environmentId, input }, signal ? { signal } : undefined);
+    return result._tag === "Success" ? result.value : null;
+  };
 }
 
 export function TeamShareDialogHost() {
@@ -77,7 +106,7 @@ function TeamDialog({
   onClose: () => void;
 }) {
   const allowed = useAtomValue(canManageTeamAtom(environmentId));
-  const command = useAtomCommand(serverEnvironment.teamAdmin, { reportFailure: false });
+  const execute = useTeamAdmin(environmentId);
   const { startScratchThread, scratchWorkspaceRootFor } = useScratchProject();
   const config = useAtomValue(serverEnvironment.configValueAtom(environmentId));
   if (!allowed) return null;
@@ -94,10 +123,7 @@ function TeamDialog({
       }
       initialThread={threadId}
       onClose={onClose}
-      execute={async (input, signal) => {
-        const result = await command({ environmentId, input }, signal ? { signal } : undefined);
-        return result._tag === "Success" ? result.value : null;
-      }}
+      execute={execute}
     />
   );
 }
@@ -117,7 +143,12 @@ export function Dashboard({
   host,
   execute,
   onClose,
+  inline = false,
+  signInAddress,
 }: {
+  /** Render in place, for a settings page, instead of as a dialog. */
+  inline?: boolean;
+  signInAddress?: string | undefined;
   onStart?: (() => void) | undefined;
   initialThread: ThreadId | undefined;
   host: string;
@@ -182,6 +213,210 @@ export function Dashboard({
   }
   const filtered =
     data?.threads.filter((t) => t.title.toLowerCase().includes(query.trim().toLowerCase())) ?? [];
+  const content = feed ? (
+    <SharedThreads
+      token=""
+      signOut={() => setFeed(false)}
+      ownerRead={async (target, signal) => {
+        const result = await execute(
+          {
+            type: "workspace",
+            ...(target?.hostId ? { hostId: target.hostId, threadId: target.threadId } : {}),
+          },
+          signal,
+        );
+        return result && "view" in result ? result.view : null;
+      }}
+    />
+  ) : (
+    <div className="space-y-4 text-sm">
+      <div className="flex items-center gap-2">
+        {threadId ? (
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setThread(undefined)}>
+            <ArrowLeftIcon />
+            <T>All threads</T>
+          </Button>
+        ) : (
+          <div className="flex flex-wrap items-center gap-1">
+            {tabs.map((item) =>
+              data?.satellite && item === "hosts" ? null : (
+                <Button
+                  key={item}
+                  size="sm"
+                  variant={activeTab === item ? "secondary" : "ghost"}
+                  aria-pressed={activeTab === item}
+                  disabled={busy}
+                  onClick={() => {
+                    setTab(item);
+                    setInvite(null);
+                  }}
+                >
+                  {item === "threads"
+                    ? gt`Threads`
+                    : item === "members"
+                      ? gt`Members`
+                      : item === "hosts"
+                        ? gt`Machines`
+                        : item === "review"
+                          ? gt`Review`
+                          : gt`Activity`}{" "}
+                  <span className="text-muted-foreground tabular-nums">
+                    {item === "threads"
+                      ? data?.threads.length
+                      : item === "members"
+                        ? data?.members.length
+                        : item === "review"
+                          ? data?.proposals.length
+                          : null}
+                  </span>
+                </Button>
+              ),
+            )}
+          </div>
+        )}
+        <div className="ml-auto">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={gt`Refresh`}
+            disabled={busy}
+            onClick={() => void refresh()}
+          >
+            <RefreshCwIcon />
+          </Button>
+        </div>
+      </div>
+      {data?.satellite && !data.connected && (
+        <p role="status" className="text-muted-foreground">
+          <T>Team hub offline. You can still make threads private.</T>
+        </p>
+      )}
+      {failed && (
+        <p role="alert" className="text-destructive">
+          <T>Could not sync team access. Refresh and try again.</T>
+        </p>
+      )}
+      {busy && !data && (
+        <p role="status">
+          <T>Loading…</T>
+        </p>
+      )}
+      {invite && <Invitation code={invite} dismiss={() => setInvite(null)} />}
+      {data &&
+        (threadId ? (
+          fullAccess ? (
+            <p>
+              <T>Everyone on the team can already open this thread.</T>
+            </p>
+          ) : current ? (
+            <Audience
+              key={JSON.stringify([threadId, grants.get(threadId), data.members])}
+              onInvite={() => {
+                setThread(undefined);
+                setTab("members");
+              }}
+              thread={current}
+              grants={grants.get(threadId) ?? []}
+              members={data.members}
+              busy={busy}
+              control={data.control}
+              connected={data.connected}
+              change={change}
+            />
+          ) : (
+            <p>
+              <T>This thread is unavailable.</T>
+            </p>
+          )
+        ) : activeTab === "members" ? (
+          <Members
+            signInAddress={signInAddress}
+            data={data}
+            members={data.members}
+            busy={busy || !!invite}
+            change={change}
+          />
+        ) : activeTab === "hosts" ? (
+          <Machines data={data} busy={busy || !!invite} change={change} />
+        ) : activeTab === "review" ? (
+          <Review data={data} busy={busy} change={change} />
+        ) : activeTab === "audit" ? (
+          <Activity data={data} />
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-2">
+              {!data.satellite && (
+                <Button size="sm" variant="outline" onClick={() => setFeed(true)}>
+                  <UsersIcon />
+                  <T>Shared threads</T>
+                </Button>
+              )}
+              {onStart && (
+                <Button size="sm" variant="outline" onClick={onStart}>
+                  <T>New private thread</T>
+                </Button>
+              )}
+            </div>
+            <Input
+              type="search"
+              placeholder={gt`Search threads`}
+              aria-label={gt`Search threads`}
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setLimit(40);
+              }}
+            />
+            <div className="divide-y divide-border">
+              {filtered.slice(0, limit).map((t) => {
+                const grant = grants.get(t.threadId)?.[0];
+                return (
+                  <div key={t.threadId} className="flex items-center gap-3 py-3">
+                    {grant ? (
+                      <UsersIcon className="size-4 shrink-0 text-foreground" />
+                    ) : (
+                      <LockKeyholeIcon className="size-4 shrink-0 text-muted-foreground" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div dir="auto" className="truncate font-medium">
+                        {t.title}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {t.archived && <T>Archived</T>} {new Date(t.updatedAt).toLocaleString()} ·{" "}
+                        <span className="font-mono">{t.threadId.slice(-8)}</span>
+                      </div>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => setThread(t.threadId)}
+                    >
+                      {!grant
+                        ? gt`Private`
+                        : grant.audience === "team"
+                          ? gt`Entire team`
+                          : gt`Selected people`}
+                    </Button>
+                  </div>
+                );
+              })}
+              {filtered.length === 0 && (
+                <p className="py-5 text-center text-muted-foreground">
+                  <T>No threads found</T>
+                </p>
+              )}
+            </div>
+            {filtered.length > limit && (
+              <Button variant="outline" onClick={() => setLimit(limit + 40)}>
+                <T>Show more</T>
+              </Button>
+            )}
+          </>
+        ))}
+    </div>
+  );
+  if (inline) return content;
   return (
     <Dialog
       open
@@ -196,216 +431,7 @@ export function Dashboard({
           </DialogTitle>
           <DialogDescription>{host}</DialogDescription>
         </DialogHeader>
-        <DialogPanel>
-          {feed ? (
-            <SharedThreads
-              token=""
-              signOut={() => setFeed(false)}
-              ownerRead={async (target, signal) => {
-                const result = await execute(
-                  {
-                    type: "workspace",
-                    ...(target?.hostId ? { hostId: target.hostId, threadId: target.threadId } : {}),
-                  },
-                  signal,
-                );
-                return result && "view" in result ? result.view : null;
-              }}
-            />
-          ) : (
-            <div className="space-y-4 text-sm">
-              <div className="flex items-center gap-2">
-                {threadId ? (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={busy}
-                    onClick={() => setThread(undefined)}
-                  >
-                    <ArrowLeftIcon />
-                    <T>All threads</T>
-                  </Button>
-                ) : (
-                  <div className="flex flex-wrap items-center gap-1">
-                    {tabs.map((item) =>
-                      data?.satellite && item === "hosts" ? null : (
-                        <Button
-                          key={item}
-                          size="sm"
-                          variant={activeTab === item ? "secondary" : "ghost"}
-                          aria-pressed={activeTab === item}
-                          disabled={busy}
-                          onClick={() => {
-                            setTab(item);
-                            setInvite(null);
-                          }}
-                        >
-                          {item === "threads"
-                            ? gt`Threads`
-                            : item === "members"
-                              ? gt`Members`
-                              : item === "hosts"
-                                ? gt`Machines`
-                                : item === "review"
-                                  ? gt`Review`
-                                  : gt`Activity`}{" "}
-                          <span className="text-muted-foreground tabular-nums">
-                            {item === "threads"
-                              ? data?.threads.length
-                              : item === "members"
-                                ? data?.members.length
-                                : item === "review"
-                                  ? data?.proposals.length
-                                  : null}
-                          </span>
-                        </Button>
-                      ),
-                    )}
-                  </div>
-                )}
-                <div className="ml-auto">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={gt`Refresh`}
-                    disabled={busy}
-                    onClick={() => void refresh()}
-                  >
-                    <RefreshCwIcon />
-                  </Button>
-                </div>
-              </div>
-              {data?.satellite && !data.connected && (
-                <p role="status" className="text-muted-foreground">
-                  <T>Team hub offline. You can still make threads private.</T>
-                </p>
-              )}
-              {failed && (
-                <p role="alert" className="text-destructive">
-                  <T>Could not sync team access. Refresh and try again.</T>
-                </p>
-              )}
-              {busy && !data && (
-                <p role="status">
-                  <T>Loading…</T>
-                </p>
-              )}
-              {invite && <Invitation code={invite} dismiss={() => setInvite(null)} />}
-              {data &&
-                (threadId ? (
-                  fullAccess ? (
-                    <p>
-                      <T>Everyone on the team can already open this thread.</T>
-                    </p>
-                  ) : current ? (
-                    <Audience
-                      key={JSON.stringify([threadId, grants.get(threadId), data.members])}
-                      onInvite={() => {
-                        setThread(undefined);
-                        setTab("members");
-                      }}
-                      thread={current}
-                      grants={grants.get(threadId) ?? []}
-                      members={data.members}
-                      busy={busy}
-                      control={data.control}
-                      connected={data.connected}
-                      change={change}
-                    />
-                  ) : (
-                    <p>
-                      <T>This thread is unavailable.</T>
-                    </p>
-                  )
-                ) : activeTab === "members" ? (
-                  <Members
-                    data={data}
-                    members={data.members}
-                    busy={busy || !!invite}
-                    change={change}
-                  />
-                ) : activeTab === "hosts" ? (
-                  <Machines data={data} busy={busy || !!invite} change={change} />
-                ) : activeTab === "review" ? (
-                  <Review data={data} busy={busy} change={change} />
-                ) : activeTab === "audit" ? (
-                  <Activity data={data} />
-                ) : (
-                  <>
-                    <div className="flex flex-wrap gap-2">
-                      {!data.satellite && (
-                        <Button size="sm" variant="outline" onClick={() => setFeed(true)}>
-                          <UsersIcon />
-                          <T>Shared threads</T>
-                        </Button>
-                      )}
-                      {onStart && (
-                        <Button size="sm" variant="outline" onClick={onStart}>
-                          <T>New private thread</T>
-                        </Button>
-                      )}
-                    </div>
-                    <Input
-                      type="search"
-                      placeholder={gt`Search threads`}
-                      aria-label={gt`Search threads`}
-                      value={query}
-                      onChange={(event) => {
-                        setQuery(event.target.value);
-                        setLimit(40);
-                      }}
-                    />
-                    <div className="divide-y divide-border">
-                      {filtered.slice(0, limit).map((t) => {
-                        const grant = grants.get(t.threadId)?.[0];
-                        return (
-                          <div key={t.threadId} className="flex items-center gap-3 py-3">
-                            {grant ? (
-                              <UsersIcon className="size-4 shrink-0 text-foreground" />
-                            ) : (
-                              <LockKeyholeIcon className="size-4 shrink-0 text-muted-foreground" />
-                            )}
-                            <div className="min-w-0 flex-1">
-                              <div dir="auto" className="truncate font-medium">
-                                {t.title}
-                              </div>
-                              <div className="text-xs text-muted-foreground">
-                                {t.archived && <T>Archived</T>}{" "}
-                                {new Date(t.updatedAt).toLocaleString()} ·{" "}
-                                <span className="font-mono">{t.threadId.slice(-8)}</span>
-                              </div>
-                            </div>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              disabled={busy}
-                              onClick={() => setThread(t.threadId)}
-                            >
-                              {!grant
-                                ? gt`Private`
-                                : grant.audience === "team"
-                                  ? gt`Entire team`
-                                  : gt`Selected people`}
-                            </Button>
-                          </div>
-                        );
-                      })}
-                      {filtered.length === 0 && (
-                        <p className="py-5 text-center text-muted-foreground">
-                          <T>No threads found</T>
-                        </p>
-                      )}
-                    </div>
-                    {filtered.length > limit && (
-                      <Button variant="outline" onClick={() => setLimit(limit + 40)}>
-                        <T>Show more</T>
-                      </Button>
-                    )}
-                  </>
-                ))}
-            </div>
-          )}
-        </DialogPanel>
+        <DialogPanel>{content}</DialogPanel>
       </DialogPopup>
     </Dialog>
   );
@@ -452,6 +478,9 @@ type Controls = {
   change: (input: Change) => Promise<void>;
 };
 
+/** The server stores a full-access membership as ending at the close of year 9999. */
+const NEVER_EXPIRES = Date.UTC(9999, 0);
+
 function MemberLabel({ member }: { member: Member }) {
   const gt = useGT();
   return (
@@ -463,14 +492,21 @@ function MemberLabel({ member }: { member: Member }) {
         </span>
       </div>
       <div className="text-xs text-muted-foreground">
-        {member.status === "pending" ? gt`Pending` : gt`Active`} ·{" "}
-        {gt`Expires ${{ date: new Date(member.expiresAt).toLocaleDateString() }}`}
+        {member.status === "pending" ? gt`Pending` : gt`Active`}
+        {member.expiresAt < NEVER_EXPIRES &&
+          ` · ${gt`Expires ${{ date: new Date(member.expiresAt).toLocaleDateString() }}`}`}
       </div>
     </div>
   );
 }
 
-function Members({ members, busy, change, data }: Controls & { data: TeamDashboard }) {
+function Members({
+  members,
+  busy,
+  change,
+  data,
+  signInAddress,
+}: Controls & { data: TeamDashboard; signInAddress?: string | undefined }) {
   const gt = useGT();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -507,8 +543,8 @@ function Members({ members, busy, change, data }: Controls & { data: TeamDashboa
               <Input
                 required
                 type="email"
-                placeholder={gt`Verified email`}
-                aria-label={gt`Verified email`}
+                placeholder={gt`Email`}
+                aria-label={gt`Email`}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -531,6 +567,17 @@ function Members({ members, busy, change, data }: Controls & { data: TeamDashboa
           ) : (
             <T>Anyone with the code can join and read all threads shared with the entire team.</T>
           )}
+        </p>
+      )}
+      {data.fullAccess && data.oidc && signInAddress && (
+        <p className="text-xs text-muted-foreground">
+          <T>
+            After inviting someone, ask them to sign in at{" "}
+            <Var>
+              <span className="select-all font-mono text-foreground">{signInAddress}</span>
+            </Var>{" "}
+            with the same email.
+          </T>
         </p>
       )}
       <div className="divide-y divide-border">

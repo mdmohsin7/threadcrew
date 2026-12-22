@@ -1,4 +1,4 @@
-import { createFileRoute, redirect, useLocation, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useLocation, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
@@ -7,6 +7,7 @@ import * as Option from "effect/Option";
 import { NoProjectsHero } from "../components/NoProjectsHero";
 import { DesktopSignInStep } from "../components/onboarding/DesktopSignInStep";
 import { WelcomePage } from "../components/onboarding/WelcomePage";
+import { signInRedirect } from "../signInRedirect";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
 import {
   useEnvironmentCatalogReady,
@@ -18,10 +19,10 @@ const decodeEnvironmentId = Schema.decodeOption(EnvironmentId);
 const decodeProviderInstanceId = Schema.decodeUnknownOption(ProviderInstanceId);
 
 export const Route = createFileRoute("/welcome")({
-  beforeLoad: ({ context }) => {
+  beforeLoad: async ({ context }) => {
     const { authGateState } = context;
     if (authGateState.status !== "authenticated" && authGateState.status !== "hosted-static") {
-      throw redirect({ to: "/pair", replace: true });
+      throw await signInRedirect(authGateState);
     }
   },
   // `setup` names an agent to start setting up, as a chat banner's Set up button asks.

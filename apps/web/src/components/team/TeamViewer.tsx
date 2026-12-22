@@ -9,6 +9,7 @@ import {
   TeamView,
   type TeamDashboard,
 } from "@t3tools/contracts";
+import { Link } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { T, useGT } from "gt-react";
 import { ArrowLeftIcon, ChevronRightIcon, RefreshCwIcon, UsersIcon } from "lucide-react";
@@ -259,6 +260,11 @@ export function TeamViewer() {
               <T>Closing this tab or signing out may require a new invitation.</T>
             )}
           </p>
+          {fullAccess && (
+            <Button variant="link" className="self-start" render={<Link to="/pair" />}>
+              <T>Use a pairing code instead</T>
+            </Button>
+          )}
         </div>
       )}
     </main>

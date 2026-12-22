@@ -53,15 +53,15 @@ For a small team that shares everything, add `"fullAccess": true` to the hub’s
 
 **Full access means full trust.** Members can run agents and commands, read the server’s files and manage the team. Use a dedicated account that holds only company work and limited credentials.
 
-- **Invite:** open **Manage team → Members** and enter a name and email. With OIDC, the person opens `/team` and signs in with that address within 30 days. No code is needed. Without OIDC, send them the one-time code and use **Add device** for each extra device.
+- **Invite:** open **Settings → Team → Members** and enter a name and email. With OIDC, the person opens the server’s address and signs in with that address within 30 days. No code is needed. Without OIDC, send them the one-time code and use **Add device** for each extra device.
 - **Add a phone or desktop app:** each member creates a pairing link from their own session in **Settings → Sharing & access**. Links the owner creates are logged under the device’s name instead of the member’s.
 - **Name the workspace:** `name` in the configuration is what members see when they [switch workspaces](./thread-sidebar.md#switch-between-personal-and-team-workspaces). Give several servers the same name to show them as one team.
-- **See who did what:** **Manage team → Activity** lists who started threads, sent prompts, approved plans, answered requests or stopped agents. Work started by schedules, webhooks or other agents is not listed. The log is a convenience, not tamper-proof evidence.
+- **See who did what:** **Settings → Team → Activity** lists who started threads, sent prompts, approved plans, answered requests or stopped agents. Work started by schedules, webhooks or other agents is not listed. The log is a convenience, not tamper-proof evidence.
 - **Remove someone:** choose **Remove** under **Members** to sign out all their devices. Change any credentials they could read on the server. Remove members before you turn `fullAccess` off, because their devices stay signed in otherwise.
 
 ## Invite people
 
-On your personal connection to the hub, open **Settings → Sharing & access**, select the hub and choose **Manage team → Members**. This requires full host permissions.
+On your personal connection to the hub, open **Settings → Team** and find the hub. This requires full host permissions.
 
 1. Choose **Invite** with a name and, when using OIDC, the person’s email address. Send the code privately along with the hub’s `/team` address. Each code works once within 24 hours.
 2. The invited person opens `/team`, enters the code and signs in. Their verified email must match. On later visits or another device they can leave the code blank and sign in with the same account. Without OIDC, use **Add device** under that member to issue another code.
@@ -77,7 +77,7 @@ The published T3 Code apps do not include this change. Open `/team` in a phone b
 
 ## Connect another machine
 
-On the hub, choose **Manage team → Machines → Add machine**. Enter a recognizable name and the machine owner’s name. Give the owner the private key shown once. Use a different key for each machine.
+On the hub, choose **Settings → Team → Machines → Add machine**. Enter a recognizable name and the machine owner’s name. Give the owner the private key shown once. Use a different key for each machine.
 
 On that machine, save the following as `$HOME/.threadcrew-link.json`. Use the hub’s HTTPS origin without a path or trailing slash. Plain HTTP is supported only on loopback for local tests.
 
@@ -102,7 +102,7 @@ The machine connects outbound. It needs no inbound team port. Check **Machines**
 
 ## Choose what to share
 
-Use your personal connection to the machine running the thread. Existing and new threads start **Private**. In **Manage team → Threads**, choose an audience beside the thread, or use **Share with team** in the thread menu or command palette.
+Use your personal connection to the machine running the thread. Existing and new threads start **Private**. In **Settings → Team → Threads**, choose an audience beside the thread, or use **Share with team** in the thread menu or command palette.
 
 - **Selected people** gives access only to the members you choose. On a linked machine you can explicitly include the hub owner.
 - **Entire team** includes the hub owner and everyone who joins later.
@@ -114,7 +114,7 @@ The hub owner can open **Threads → Shared threads** to see work shared with th
 
 ## Review suggested prompts
 
-A contributor opens a shared thread and chooses **Propose a prompt**. They can withdraw it while it is pending. The machine owner opens **Manage team → Review** on the source machine and checks the requester, exact text, model and permissions. Choose **Dismiss** or **Approve and run**.
+A contributor opens a shared thread and chooses **Propose a prompt**. They can withdraw it while it is pending. The machine owner opens **Settings → Team → Review** on the source machine and checks the requester, exact text, model and permissions. Choose **Dismiss** or **Approve and run**.
 
 Approval runs the text using that thread’s current provider account and permissions. Treat it as a prompt you would run yourself. Contributors cannot directly start or stop agents, approve tool calls or operate a terminal. If dispatch fails after approval, check the thread and **Activity** before requesting another proposal.
 

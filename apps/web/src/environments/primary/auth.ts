@@ -426,6 +426,19 @@ export async function resolveInitialServerAuthGateState(): Promise<ServerAuthGat
     });
 }
 
+/** Where a signed-out visitor starts: a team's members sign in, everyone else needs a pairing code. */
+export async function resolveSignInPath(errorMessage?: string): Promise<"/team" | "/pair"> {
+  // Only the pairing page shows why a pairing link failed.
+  if (errorMessage) return "/pair";
+  const team = await runPrimaryHttp(
+    PrimaryEnvironmentHttpClient.pipe(
+      Effect.flatMap((client) => client.metadata.descriptor()),
+      Effect.map((descriptor) => descriptor.capabilities.teamWorkspace),
+    ),
+  ).catch(() => undefined);
+  return team ? "/team" : "/pair";
+}
+
 export function __resetServerAuthBootstrapForTests() {
   bootstrapPromise = null;
   resolvedAuthenticatedGateState = null;
