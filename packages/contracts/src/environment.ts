@@ -265,6 +265,8 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   teamSharing: Schema.optionalKey(Schema.Boolean),
   /** The team whose members all have full access here. Clients group servers by it. */
   teamWorkspace: Schema.optionalKey(TrimmedNonEmptyString),
+  /** The team follows a GitHub project board, read through `teamBoard.subscribe`. */
+  teamBoard: Schema.optionalKey(Schema.Boolean),
   /** Answers `issues.linkedThreads`, the threads an issue is linked to. */
   issueLinkedThreads: Schema.optionalKey(Schema.Boolean),
   /** Reads linked GitLab issues through `issues.summaries`. */

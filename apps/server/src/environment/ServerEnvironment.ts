@@ -221,6 +221,7 @@ export const make = Effect.gen(function* () {
   const databaseMigration = databaseMigrationHead(serverConfig.dbPath);
   const windowsDrivePaths = yield* opensWindowsDrivePaths();
   const teamWorkspace = yield* TeamSharing.workspaceName;
+  const teamBoard = yield* TeamSharing.board;
   const baseDescriptor: Omit<ExecutionEnvironmentDescriptor, "label" | "platform"> = {
     environmentId,
     serverVersion: packageJson.version,
@@ -332,6 +333,7 @@ export const make = Effect.gen(function* () {
       htmlPreviewTheme: true,
       ...((yield* TeamSharing.enabled) ? { teamSharing: true } : {}),
       ...(teamWorkspace === undefined ? {} : { teamWorkspace }),
+      ...(teamBoard === undefined ? {} : { teamBoard: true }),
       agentFeedback: true,
       wsAckWindow: MAX_SOCKET_ACK_WINDOW,
     },

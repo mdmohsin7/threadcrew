@@ -27,6 +27,7 @@ import { Route as ChatNewRouteImport } from './routes/_chat.new'
 import { Route as ChatNeedsYouRouteImport } from './routes/_chat.needs-you'
 import { Route as ChatIssuesRouteImport } from './routes/_chat.issues'
 import { Route as ChatFeedbackRouteImport } from './routes/_chat.feedback'
+import { Route as ChatBoardRouteImport } from './routes/_chat.board'
 import { Route as ThreadsEnvironmentIdThreadIdRouteImport } from './routes/threads.$environmentId.$threadId'
 import { Route as ChatSettingsWorktreesRouteImport } from './routes/_chat.settings.worktrees'
 import { Route as ChatSettingsVoiceRouteImport } from './routes/_chat.settings.voice'
@@ -148,6 +149,11 @@ const ChatIssuesRoute = ChatIssuesRouteImport.update({
 const ChatFeedbackRoute = ChatFeedbackRouteImport.update({
   id: '/feedback',
   path: '/feedback',
+  getParentRoute: () => ChatRoute,
+} as any)
+const ChatBoardRoute = ChatBoardRouteImport.update({
+  id: '/board',
+  path: '/board',
   getParentRoute: () => ChatRoute,
 } as any)
 const ThreadsEnvironmentIdThreadIdRoute =
@@ -334,6 +340,7 @@ export interface FileRoutesByFullPath {
   '/pair': typeof PairRoute
   '/team': typeof TeamRoute
   '/welcome': typeof WelcomeRoute
+  '/board': typeof ChatBoardRoute
   '/feedback': typeof ChatFeedbackRoute
   '/issues': typeof ChatIssuesRoute
   '/needs-you': typeof ChatNeedsYouRoute
@@ -385,6 +392,7 @@ export interface FileRoutesByTo {
   '/pair': typeof PairRoute
   '/team': typeof TeamRoute
   '/welcome': typeof WelcomeRoute
+  '/board': typeof ChatBoardRoute
   '/feedback': typeof ChatFeedbackRoute
   '/issues': typeof ChatIssuesRoute
   '/needs-you': typeof ChatNeedsYouRoute
@@ -439,6 +447,7 @@ export interface FileRoutesById {
   '/pair': typeof PairRoute
   '/team': typeof TeamRoute
   '/welcome': typeof WelcomeRoute
+  '/_chat/board': typeof ChatBoardRoute
   '/_chat/feedback': typeof ChatFeedbackRoute
   '/_chat/issues': typeof ChatIssuesRoute
   '/_chat/needs-you': typeof ChatNeedsYouRoute
@@ -494,6 +503,7 @@ export interface FileRouteTypes {
     | '/pair'
     | '/team'
     | '/welcome'
+    | '/board'
     | '/feedback'
     | '/issues'
     | '/needs-you'
@@ -545,6 +555,7 @@ export interface FileRouteTypes {
     | '/pair'
     | '/team'
     | '/welcome'
+    | '/board'
     | '/feedback'
     | '/issues'
     | '/needs-you'
@@ -598,6 +609,7 @@ export interface FileRouteTypes {
     | '/pair'
     | '/team'
     | '/welcome'
+    | '/_chat/board'
     | '/_chat/feedback'
     | '/_chat/issues'
     | '/_chat/needs-you'
@@ -782,6 +794,13 @@ declare module '@tanstack/react-router' {
       path: '/feedback'
       fullPath: '/feedback'
       preLoaderRoute: typeof ChatFeedbackRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/board': {
+      id: '/_chat/board'
+      path: '/board'
+      fullPath: '/board'
+      preLoaderRoute: typeof ChatBoardRouteImport
       parentRoute: typeof ChatRoute
     }
     '/threads/$environmentId/$threadId': {
@@ -1087,6 +1106,7 @@ const ChatSettingsRouteWithChildren = ChatSettingsRoute._addFileChildren(
 )
 
 interface ChatRouteChildren {
+  ChatBoardRoute: typeof ChatBoardRoute
   ChatFeedbackRoute: typeof ChatFeedbackRoute
   ChatIssuesRoute: typeof ChatIssuesRoute
   ChatNeedsYouRoute: typeof ChatNeedsYouRoute
@@ -1102,6 +1122,7 @@ interface ChatRouteChildren {
 }
 
 const ChatRouteChildren: ChatRouteChildren = {
+  ChatBoardRoute: ChatBoardRoute,
   ChatFeedbackRoute: ChatFeedbackRoute,
   ChatIssuesRoute: ChatIssuesRoute,
   ChatNeedsYouRoute: ChatNeedsYouRoute,

@@ -108,6 +108,7 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.teamAdmin]: AuthAccessWriteScope,
   // Picking feedback up starts an agent on it.
   [WS_METHODS.feedbackInboxUpdate]: AuthOrchestrationOperateScope,
+  [WS_METHODS.teamBoardUpdate]: AuthOrchestrationOperateScope,
   [WS_METHODS.projectCredentialsUpdate]: AuthOrchestrationOperateScope,
   [WS_METHODS.guestShareCreate]: AuthAccessWriteScope,
   [WS_METHODS.peerLinksLink]: AuthAccessWriteScope,

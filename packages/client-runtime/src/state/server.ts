@@ -1742,6 +1742,10 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:feedback-inbox:text",
       tag: WS_METHODS.feedbackInboxRead,
     }),
+    teamBoardLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:team-board:live",
+      tag: WS_METHODS.teamBoardSubscribe,
+    }),
     homeWidgetsLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
       label: "environment-data:server:home-widgets:live",
       tag: WS_METHODS.homeWidgetsSubscribe,
@@ -2171,6 +2175,10 @@ export function createServerEnvironmentAtoms<R, E>(
     updateFeedbackInbox: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:feedback-inbox:update",
       tag: WS_METHODS.feedbackInboxUpdate,
+    }),
+    updateTeamBoard: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:team-board:update",
+      tag: WS_METHODS.teamBoardUpdate,
     }),
     teamAdmin: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:team:admin",

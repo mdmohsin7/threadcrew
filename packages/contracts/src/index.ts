@@ -46,6 +46,7 @@ export * from "./guestShare.ts";
 export * from "./guestStream.ts";
 export * from "./teamSharing.ts";
 export * from "./feedbackInbox.ts";
+export * from "./teamBoard.ts";
 export * from "./projectCredentials.ts";
 export * from "./applicationEvent.ts";
 export * from "./orchestratorMcp.ts";

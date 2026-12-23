@@ -11,10 +11,14 @@ const Name = TrimmedNonEmptyString.check(Schema.isMaxLength(100));
 const Https = Schema.String.check(
   Schema.makeFilter((value) => URL.canParse(value) && new URL(value).protocol === "https:"),
 );
+/** A GitHub project board, as its page address reads. */
+export const BOARD_ADDRESS =
+  /^https:\/\/github\.com\/(orgs|users)\/([A-Za-z0-9-]+)\/projects\/(\d+)$/;
 const Settings = Schema.Struct({
   name: Schema.optionalKey(Name),
   owner: Schema.optionalKey(Name),
   fullAccess: Schema.optionalKey(Schema.Boolean),
+  board: Schema.optionalKey(Schema.String.check(Schema.isPattern(BOARD_ADDRESS))),
   sandboxImage: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^sha256:[a-f0-9]{64}$/))),
   oidc: Schema.optionalKey(
     Schema.Struct({

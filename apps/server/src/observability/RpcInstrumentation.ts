@@ -145,6 +145,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.feedbackInboxSubscribe]: "feedbackInbox",
   [WS_METHODS.feedbackInboxUpdate]: "feedbackInbox",
   [WS_METHODS.feedbackInboxRead]: "feedbackInbox",
+  [WS_METHODS.teamBoardSubscribe]: "teamBoard",
+  [WS_METHODS.teamBoardUpdate]: "teamBoard",
   [WS_METHODS.projectCredentialsList]: "projectCredentials",
   [WS_METHODS.projectCredentialsUpdate]: "projectCredentials",
   [WS_METHODS.guestShareCreate]: "guest-share",

@@ -274,6 +274,7 @@ import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
+import { SidebarBoardLink } from "./sidebar/SidebarBoardLink";
 import { SidebarFeedbackLink } from "./sidebar/SidebarFeedbackLink";
 import { SidebarNeedsYouLink } from "./sidebar/SidebarNeedsYouLink";
 import { SidebarWorkspaceSwitcher } from "./sidebar/SidebarWorkspaceSwitcher";
@@ -3777,6 +3778,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           >
             <SidebarWorkspaceSwitcher onSelect={changeWorkspace} />
             <SidebarNeedsYouLink />
+            <SidebarBoardLink />
             <SidebarFeedbackLink />
             <SidebarThreadHeader
               hasProjects={projects.length > 0 || excludedIds.length > 0}

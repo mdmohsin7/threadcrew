@@ -77,6 +77,7 @@ import {
   InboxIcon,
   LayersIcon,
   MegaphoneIcon,
+  SquareKanbanIcon,
   MessageSquareDashedIcon,
   LinkIcon,
   MessageSquareIcon,
@@ -166,6 +167,7 @@ import {
   waitForProject,
 } from "../state/entities";
 import { useFeedbackInboxes } from "./feedbackInbox/useFeedbackInboxes";
+import { useTeamBoards } from "./teamBoard/useTeamBoards";
 import { PERSONAL_WORKSPACE, selectWorkspace, useWorkspaces } from "../state/workspaces";
 import { visibleLinkedThreads } from "@t3tools/client-runtime/state/threads";
 import { filterSearchableThreads } from "@t3tools/client-runtime/state/thread-search";
@@ -584,6 +586,7 @@ function OpenCommandPaletteDialog(props: {
   const desktopLocalBootstraps = useDesktopLocalBootstraps();
   const workspaces = useWorkspaces();
   const feedbackInboxes = useFeedbackInboxes();
+  const teamBoards = useTeamBoards();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const settingsSearchItems = useCommandPaletteSettingsItems(deferredQuery.trim().length > 0);
   const { activeDraftThread, activeThread, defaultProjectRef, handleNewThread } =
@@ -2167,6 +2170,19 @@ function OpenCommandPaletteDialog(props: {
       await navigate({ to: "/needs-you" });
     },
   });
+
+  if (teamBoards.length > 0) {
+    actionItems.push({
+      kind: "action",
+      value: "action:team-board",
+      searchTerms: ["board", "kanban", "roadmap", "tasks", "progress", "next"],
+      title: gt`Open Board`,
+      icon: <SquareKanbanIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/board" });
+      },
+    });
+  }
 
   if (feedbackInboxes.length > 0) {
     actionItems.push({

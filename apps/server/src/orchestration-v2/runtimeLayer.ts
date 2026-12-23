@@ -1,6 +1,7 @@
 import * as WorktreeBranchSync from "./WorktreeBranchSync.ts";
 import * as ProjectCredentials from "../projectCredentials/ProjectCredentials.ts";
 import * as FeedbackInbox from "../feedbackInbox/FeedbackInbox.ts";
+import * as TeamBoard from "../teamBoard/TeamBoard.ts";
 import * as TeamSharing from "../team/TeamSharing.ts";
 import * as GuestShareService from "../guest/GuestShareService.ts";
 import * as UsageLimitRecoveryWorker from "./UsageLimitRecoveryWorker.ts";
@@ -462,6 +463,7 @@ export const layerProduction = Layer.mergeAll(
   layerFeedbackStoreProvided,
   layerProjectCredentialsProvided,
   FeedbackInbox.layer.pipe(Layer.provide(layerThreadLaunchProvided), Layer.orDie),
+  TeamBoard.layer,
   TeamSharing.serverLayer.pipe(Layer.provide(layerOrchestratorProvided), Layer.orDie),
   GuestShareService.layer.pipe(Layer.provide(layerOrchestratorProvided)),
   UsageLimitRecoveryWorker.layer.pipe(

@@ -44,6 +44,15 @@ export const workspaceName = Effect.gen(function* () {
   const settings = yield* Identity.settings;
   return settings.fullAccess ? (settings.name ?? DEFAULT_NAME) : undefined;
 }).pipe(Effect.orElseSucceed(() => undefined));
+/** The GitHub project board the team follows. */
+export const board = Effect.gen(function* () {
+  if ((yield* workspaceName) === undefined) return undefined;
+  const [, kind, login, number] =
+    Identity.BOARD_ADDRESS.exec((yield* Identity.settings).board ?? "") ?? [];
+  if (login === undefined) return undefined;
+  const owner: "organization" | "user" = kind === "orgs" ? "organization" : "user";
+  return { owner, login, number: Number(number) };
+}).pipe(Effect.orElseSucceed(() => undefined));
 const DEFAULT_NAME = "Team";
 const DAY = 86_400_000;
 const NEVER = 253402300799000;

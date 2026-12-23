@@ -160,6 +160,7 @@ import * as NativeChildWorkQuery from "./orchestration-v2/NativeChildWorkQuery.t
 import * as ServerConfig from "./config.ts";
 import * as EnvironmentTheme from "./environmentTheme.ts";
 import * as FeedbackInbox from "./feedbackInbox/FeedbackInbox.ts";
+import * as TeamBoard from "./teamBoard/TeamBoard.ts";
 import * as ProjectCredentials from "./projectCredentials/ProjectCredentials.ts";
 import * as HomeWidgets from "./homeWidgets.ts";
 import * as Keybindings from "./keybindings.ts";
@@ -3410,6 +3411,7 @@ const layerWsRpc = (
         const scheduledTasks = yield* ScheduledTasks.ScheduledTaskService;
         const homeWidgets = yield* HomeWidgets.HomeWidgetService;
         const feedbackInbox = yield* FeedbackInbox.FeedbackInbox;
+        const teamBoard = yield* TeamBoard.TeamBoard;
         const projectCredentials = yield* ProjectCredentials.ProjectCredentials;
         const workflows = yield* Workflows.Workflows;
         const workflowDefinitions = yield* WorkflowRuntime.WorkflowDefinitions;
@@ -4034,6 +4036,8 @@ const layerWsRpc = (
             teams
               .memberName(currentSession)
               .pipe(Effect.flatMap((actor) => projectCredentials.update(input, actor))),
+          [WS_METHODS.teamBoardSubscribe]: (_input) => teamBoard.subscribe(),
+          [WS_METHODS.teamBoardUpdate]: (input) => teamBoard.update(input),
           [WS_METHODS.feedbackInboxSubscribe]: (_input) => feedbackInbox.subscribe(),
           [WS_METHODS.feedbackInboxRead]: (input) => feedbackInbox.read(input.itemId),
           [WS_METHODS.feedbackInboxUpdate]: (input) =>

@@ -56,6 +56,7 @@ For a small team that shares everything, add `"fullAccess": true` to the hub’s
 - **Invite:** open **Settings → Team → Members** and enter a name and email. With OIDC, the person opens the server’s address and signs in with that address within 30 days. No code is needed. Without OIDC, send them the one-time code and use **Add device** for each extra device.
 - **Add a phone or desktop app:** each member creates a pairing link from their own session in **Settings → Sharing & access**. Links the owner creates are logged under the device’s name instead of the member’s.
 - **Name the workspace:** `name` in the configuration is what members see when they [switch workspaces](./thread-sidebar.md#switch-between-personal-and-team-workspaces). Give several servers the same name to show them as one team.
+- **Plan together:** connect a GitHub project board to get a [Board](./board.md) page.
 - **See who did what:** **Settings → Team → Activity** lists who started threads, sent prompts, approved plans, answered requests or stopped agents. Work started by schedules, webhooks or other agents is not listed. The log is a convenience, not tamper-proof evidence.
 - **Remove someone:** choose **Remove** under **Members** to sign out all their devices. Change any credentials they could read on the server. Remove members before you turn `fullAccess` off, because their devices stay signed in otherwise.
 
