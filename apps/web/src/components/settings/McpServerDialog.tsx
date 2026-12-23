@@ -1,4 +1,10 @@
-import type { AgentMcpServer, EnvironmentId, McpServerConfig } from "@t3tools/contracts";
+import type {
+  AgentMcpServer,
+  EnvironmentId,
+  McpServerConfig,
+  ProjectId,
+  ServerSettings,
+} from "@t3tools/contracts";
 import { T, useGT, useMessages } from "gt-react";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
@@ -32,16 +38,24 @@ import {
   type McpServerDraftProblem,
   type McpVariableDraft,
 } from "./mcpServerForm.logic";
+import { projectMcpServerPatch } from "./toolsSettings.logic";
 
 type Mode =
   | { readonly kind: "add" }
   | { readonly kind: "edit"; readonly name: string; readonly config: McpServerConfig }
   | { readonly kind: "import"; readonly name: string; readonly server: AgentMcpServer };
 
-/** Adding, editing and importing an environment's MCP servers, which every agent there gets. */
+/** The project whose own server is edited, with the settings its other overrides are kept from. */
+interface McpServerProject {
+  readonly id: ProjectId;
+  readonly settings: Pick<ServerSettings, "projectSettingsOverrides">;
+}
+
+/** Adding, editing and importing an environment's MCP servers, or one project's own. */
 export function useMcpServerDialog(options: {
   readonly environmentId: EnvironmentId;
-  /** The environment's server names. */
+  readonly project?: McpServerProject;
+  /** The names of the servers this adds to. */
   readonly names: ReadonlySet<string>;
   /** After a server is added, by hand or from an agent's config. */
   readonly onAdded?: (name: string, config: McpServerConfig) => void;
@@ -64,6 +78,7 @@ export function useMcpServerDialog(options: {
             mode={session.mode}
             environmentId={options.environmentId}
             names={options.names}
+            project={options.project}
             {...(options.onAdded === undefined ? {} : { onAdded: options.onAdded })}
             // A save that finishes after this dialog was replaced leaves the new one open.
             onClose={() => setSession((current) => (current?.id === session.id ? null : current))}
@@ -95,11 +110,13 @@ function McpServerForm({
   mode,
   environmentId,
   names,
+  project,
   onAdded,
   onClose,
 }: {
   readonly mode: Mode;
   readonly environmentId: EnvironmentId;
+  readonly project: McpServerProject | undefined;
   readonly names: ReadonlySet<string>;
   readonly onAdded?: (name: string, config: McpServerConfig) => void;
   readonly onClose: () => void;
@@ -150,13 +167,23 @@ function McpServerForm({
     const moved =
       previous?.type === "http" &&
       (config.transport.type !== "http" || config.transport.url !== previous.url);
-    const signedOut = moved ? await signOut({ environmentId, input: { server: name } }) : undefined;
+    const signedOut = moved
+      ? await signOut({
+          environmentId,
+          input: { server: name, ...(project === undefined ? {} : { projectId: project.id }) },
+        })
+      : undefined;
     const result =
       signedOut?._tag === "Failure"
         ? signedOut
         : await save({
             environmentId,
-            input: { patch: { mcpServers: { [name]: config } } },
+            input: {
+              patch:
+                project === undefined
+                  ? { mcpServers: { [name]: config } }
+                  : projectMcpServerPatch(project.settings, name, [[project.id, config]]),
+            },
           });
     setSaving(false);
     if (result._tag === "Failure") {
@@ -185,6 +212,11 @@ function McpServerForm({
         <DialogDescription>
           {mode.kind === "import" ? (
             <T>Every agent gets it from T3 Code. The agent's own config stays as it is.</T>
+          ) : project !== undefined ? (
+            <T>
+              Only agents working in this project get it. It replaces an environment server of the
+              same name there.
+            </T>
           ) : (
             <T>Every agent in this environment gets it.</T>
           )}

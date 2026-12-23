@@ -4,9 +4,11 @@ import {
   type AgentMcpServerSource,
   type McpGatewayServer,
   type McpServerConfig,
+  type McpServerProjectOverride,
   type McpServerTransport,
   type ProjectId,
   type ServerSettings,
+  type ServerSettingsPatch,
 } from "@t3tools/contracts";
 import { fileDisplayName } from "@t3tools/shared/path";
 
@@ -54,6 +56,67 @@ export function projectMcpServerConfigs(
       ([name, { enabled, transport }]) =>
         transport === undefined ? [] : [[name, { enabled, transport }]],
     ),
+  );
+}
+
+type ProjectOverridesSettings = Pick<ServerSettings, "projectSettingsOverrides">;
+
+const projectOverrideOf = (settings: ProjectOverridesSettings, id: ProjectId, name: string) => {
+  const servers = settings.projectSettingsOverrides[id]?.mcpServers ?? {};
+  return Object.hasOwn(servers, name) ? servers[name] : undefined;
+};
+
+/** Sets one server's entry in each project, or drops it for null, keeping their other overrides. */
+export function projectMcpServerPatch(
+  settings: ProjectOverridesSettings,
+  name: string,
+  entries: ReadonlyArray<readonly [ProjectId, McpServerProjectOverride | null]>,
+): ServerSettingsPatch {
+  return {
+    projectSettingsOverrides: Object.fromEntries(
+      entries.map(([id, entry]) => {
+        const { mcpServers, ...rest } = settings.projectSettingsOverrides[id] ?? {};
+        const { [name]: _replaced, ...others } = mcpServers ?? {};
+        const next = entry === null ? others : { ...others, [name]: entry };
+        const overrides = Object.keys(next).length === 0 ? rest : { ...rest, mcpServers: next };
+        return [id, Object.keys(overrides).length === 0 ? null : overrides];
+      }),
+    ),
+  };
+}
+
+/**
+ * Whether a project's agents get one of the environment's servers. `replaced` when the project has
+ * its own server of that name, `mixed` when its checkouts differ.
+ */
+export function environmentServerInProjects(
+  settings: ProjectOverridesSettings,
+  projectIds: ReadonlyArray<ProjectId>,
+  name: string,
+  config: Pick<McpServerConfig, "enabled">,
+): "on" | "off" | "mixed" | "replaced" {
+  const inheriting = projectIds
+    .map((id) => projectOverrideOf(settings, id, name))
+    .filter((entry) => entry?.transport === undefined);
+  if (inheriting.length === 0) return "replaced";
+  const states = new Set(inheriting.map((entry) => entry?.enabled ?? config.enabled));
+  return states.size > 1 ? "mixed" : states.has(true) ? "on" : "off";
+}
+
+/** Switches one of the environment's servers for the projects that don't replace it. */
+export function switchEnvironmentServerPatch(
+  settings: ProjectOverridesSettings,
+  projectIds: ReadonlyArray<ProjectId>,
+  name: string,
+  config: Pick<McpServerConfig, "enabled">,
+  enabled: boolean,
+): ServerSettingsPatch {
+  return projectMcpServerPatch(
+    settings,
+    name,
+    projectIds
+      .filter((id) => projectOverrideOf(settings, id, name)?.transport === undefined)
+      .map((id) => [id, enabled === config.enabled ? null : { enabled }] as const),
   );
 }
 

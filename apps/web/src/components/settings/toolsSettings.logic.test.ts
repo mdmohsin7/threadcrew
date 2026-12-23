@@ -1,11 +1,12 @@
 import {
+  ProjectId,
   suggestMcpServerName,
   type AgentMcpServer,
   type McpServerConfig,
 } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { isAgentMcpServerInT3 } from "./toolsSettings.logic";
+import { isAgentMcpServerInT3, switchEnvironmentServerPatch } from "./toolsSettings.logic";
 
 const transport = { type: "http", url: "https://tracker.example/mcp", headers: [] } as const;
 const agentServer = (name: string): AgentMcpServer => ({
@@ -32,5 +33,29 @@ describe("isAgentMcpServerInT3", () => {
         }),
       ).toBe(false);
     }
+  });
+});
+
+describe("switchEnvironmentServerPatch", () => {
+  it("keeps a project's other overrides and its own server of the same name", () => {
+    const own = ProjectId.make("own");
+    const inherits = ProjectId.make("inherits");
+    const settings = {
+      projectSettingsOverrides: {
+        [own]: { mcpServers: { tracker: saved } },
+        [inherits]: { disabledSkills: { review: true }, mcpServers: { local: saved } },
+      },
+    };
+    const patch = (enabled: boolean) =>
+      switchEnvironmentServerPatch(settings, [own, inherits], "tracker", saved, enabled);
+    expect(patch(false).projectSettingsOverrides).toEqual({
+      [inherits]: {
+        disabledSkills: { review: true },
+        mcpServers: { local: saved, tracker: { enabled: false } },
+      },
+    });
+    expect(patch(true).projectSettingsOverrides).toEqual({
+      [inherits]: { disabledSkills: { review: true }, mcpServers: { local: saved } },
+    });
   });
 });

@@ -11,6 +11,7 @@ import {
   type McpServerConfig,
   type ProjectId,
   type ServerSettings,
+  type ServerSettingsPatch,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { T3_TOOLS_TITLE, alwaysAllowedCount } from "@t3tools/client-runtime/state/shared-settings";
@@ -51,6 +52,7 @@ import { Button, InlineButton } from "../ui/button";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Spinner } from "../ui/spinner";
+import { Switch } from "../ui/switch";
 import { toastManager } from "../ui/toast";
 import { useMcpServerDialog } from "./McpServerDialog";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
@@ -58,6 +60,7 @@ import { useSettingsScope } from "./SettingsScopeContext";
 import {
   classifyMcpServerGroup,
   configOf,
+  environmentServerInProjects,
   formatAgentSourcesCompact,
   formatAgentSourcesDetail,
   gatewayOffImpact,
@@ -65,7 +68,9 @@ import {
   isAgentMcpServerInT3,
   mcpServerNote,
   projectMcpServerConfigs,
+  projectMcpServerPatch,
   sortAgentMcpServers,
+  switchEnvironmentServerPatch,
   type McpServerGroup,
   type McpServerNote,
   type McpServerNoteTone,
@@ -83,7 +88,7 @@ const SUBGRID_ROW =
 /**
  * Settings → Tools: the environment's own MCP servers, which every agent there gets, the sign-ins
  * T3 holds for them, and the servers agents load from their own configs, ready to add. With a
- * project selected, the servers that project adds come first.
+ * project selected, that project's own servers come first and the environment's get a switch for it.
  */
 export function ToolsSettingsPanel() {
   const gt = useGT();
@@ -280,46 +285,50 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
           )}
         </SettingsSection>
       ) : null}
-      {projects.map((project) => {
-        const own = projectMcpServerConfigs(settings, project.id);
-        if (settings === null || Object.keys(own).length === 0) return null;
-        return (
-          <McpServerRows
-            key={project.id}
-            environmentId={environmentId}
-            project={project}
-            configs={own}
-            canManage={canManage}
-            canEdit={canChange}
-            editDisabledReason={writeDisabledReason}
-            lockedReason={lockedReason}
-            sectionId={`project-mcp-servers-${project.id}`}
-            title={gt`This project's servers`}
-            description={
-              <>
-                <T>Only agents working in this project get these.</T>
-                {projects.length > 1 ? (
-                  <span className="block truncate font-mono text-xs">{project.workspaceRoot}</span>
-                ) : null}
-              </>
-            }
-          />
-        );
-      })}
+      {settings === null
+        ? null
+        : projects.map((project) => (
+            <ProjectMcpServers
+              key={project.id}
+              environmentId={environmentId}
+              project={project}
+              settings={settings}
+              showFolder={projects.length > 1}
+              canManage={canManage}
+              canEdit={canChange}
+              editDisabledReason={writeDisabledReason}
+              lockedReason={lockedReason}
+              addLockedReason={addLockedReason}
+            />
+          ))}
       <McpServerRows
         environmentId={environmentId}
         configs={configs}
         canManage={canManage}
-        canEdit={canEdit}
-        editDisabledReason={editDisabledReason}
+        canEdit={canChange}
+        editDisabledReason={writeDisabledReason}
         lockedReason={lockedReason}
         onEdit={servers.edit}
+        turnOnPatch={(name, config) => ({ mcpServers: { [name]: { ...config, enabled: true } } })}
+        switchFor={
+          projectScoped && settings !== null
+            ? { settings, projectIds: projects.map(({ id }) => id) }
+            : undefined
+        }
         signInNext={signInNext}
         onSignInNextHandled={() => setSignInNext(null)}
         sectionId="mcp-servers"
         title={gt`MCP servers`}
+        description={
+          projectScoped ? (
+            <T>
+              Every project on this environment gets these. Turn one off here for this project only,
+              or select All projects to edit them.
+            </T>
+          ) : undefined
+        }
         headerAction={
-          canManage ? (
+          canManage && !projectScoped ? (
             <EditControl lockedReason={addLockedReason} disabledReason={editDisabledReason}>
               <Button size="sm" variant="outline" disabled={!canEdit} onClick={servers.add}>
                 <PlusIcon aria-hidden />
@@ -400,6 +409,90 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
   );
 }
 
+/** One project's own MCP servers, which only agents working in it get. */
+function ProjectMcpServers({
+  environmentId,
+  project,
+  settings,
+  showFolder,
+  canManage,
+  canEdit,
+  editDisabledReason,
+  lockedReason,
+  addLockedReason,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly project: { id: ProjectId; workspaceRoot: string };
+  readonly settings: ServerSettings;
+  /** The project has several folders here, each with its own servers. */
+  readonly showFolder: boolean;
+  readonly canManage: boolean;
+  readonly canEdit: boolean;
+  readonly editDisabledReason: string | undefined;
+  readonly lockedReason: (name: string) => string | undefined;
+  readonly addLockedReason: string | undefined;
+}) {
+  const gt = useGT();
+  const configs = projectMcpServerConfigs(settings, project.id);
+  const names = new Set(Object.keys(configs));
+  const [signInNext, setSignInNext] = useState<string | null>(null);
+  const servers = useMcpServerDialog({
+    environmentId,
+    project: { id: project.id, settings },
+    names,
+    onAdded: (name, config) => {
+      if (config.transport.type === "http") setSignInNext(name);
+    },
+  });
+  if (names.size === 0 && !canManage) return null;
+  return (
+    <>
+      <McpServerRows
+        environmentId={environmentId}
+        project={project}
+        configs={configs}
+        canManage={canManage}
+        canEdit={canEdit}
+        editDisabledReason={editDisabledReason}
+        lockedReason={lockedReason}
+        onEdit={servers.edit}
+        turnOnPatch={(name, config) =>
+          projectMcpServerPatch(settings, name, [[project.id, { ...config, enabled: true }]])
+        }
+        signInNext={signInNext}
+        onSignInNextHandled={() => setSignInNext(null)}
+        sectionId={`project-mcp-servers-${project.id}`}
+        title={gt`This project's servers`}
+        description={
+          <>
+            <T>Only agents working in this project get these.</T>
+            {showFolder ? (
+              <span className="block truncate font-mono text-xs">{project.workspaceRoot}</span>
+            ) : null}
+          </>
+        }
+        headerAction={
+          canManage ? (
+            <EditControl lockedReason={addLockedReason} disabledReason={editDisabledReason}>
+              <Button size="sm" variant="outline" disabled={!canEdit} onClick={servers.add}>
+                <PlusIcon aria-hidden />
+                <T>Add server</T>
+              </Button>
+            </EditControl>
+          ) : null
+        }
+      />
+      {servers.dialog}
+    </>
+  );
+}
+
+/** Where the environment's servers can be switched: the selected project's folders here. */
+interface McpServerSwitchTarget {
+  readonly settings: ServerSettings;
+  readonly projectIds: ReadonlyArray<ProjectId>;
+}
+
 function McpServerRows({
   environmentId,
   project,
@@ -409,6 +502,8 @@ function McpServerRows({
   editDisabledReason,
   lockedReason,
   onEdit,
+  turnOnPatch,
+  switchFor,
   signInNext = null,
   onSignInNextHandled,
   sectionId,
@@ -425,8 +520,10 @@ function McpServerRows({
   readonly editDisabledReason: string | undefined;
   /** Why an administrator's policy keeps this server as it is, if it does. */
   readonly lockedReason: (name: string) => string | undefined;
-  /** Absent where servers can't be edited, as for a project's own. */
-  readonly onEdit?: (name: string, config: McpServerConfig) => void;
+  readonly onEdit: (name: string, config: McpServerConfig) => void;
+  readonly turnOnPatch: (name: string, config: McpServerConfig) => ServerSettingsPatch;
+  /** Rows get a switch for these projects in place of Edit and Remove. */
+  readonly switchFor?: McpServerSwitchTarget | undefined;
   readonly signInNext?: string | null;
   readonly onSignInNextHandled?: () => void;
   readonly sectionId: string;
@@ -444,7 +541,7 @@ function McpServerRows({
   );
   if (projectId !== undefined && query.data !== null) {
     // An older server ignores the project and lists the environment's servers, shown below anyway.
-    if (query.data.projectId !== projectId || query.data.servers.length === 0) return null;
+    if (query.data.projectId !== projectId) return null;
   }
   const section = (rows: ReactNode) => (
     <SettingsSection
@@ -499,7 +596,11 @@ function McpServerRows({
         <SettingsRow
           title={<T>No MCP servers</T>}
           description={
-            canManage ? (
+            projectId !== undefined ? (
+              <T>Add one that only this project needs.</T>
+            ) : switchFor !== undefined ? (
+              <T>No MCP servers configured on this environment.</T>
+            ) : canManage ? (
               <T>Add one here, or from the servers your agents use below.</T>
             ) : (
               <T>No MCP servers configured on this environment.</T>
@@ -571,6 +672,8 @@ function McpServerRows({
                 lockedReason={lockedReason(server.name)}
                 editDisabledReason={editDisabledReason}
                 onEdit={onEdit}
+                turnOnPatch={turnOnPatch}
+                switchFor={switchFor}
                 signInNext={signInNext === server.name}
                 onSignInNextHandled={onSignInNextHandled}
                 onRecheck={() => query.refresh()}
@@ -755,6 +858,8 @@ function McpGatewayServerRow({
   lockedReason,
   editDisabledReason,
   onEdit,
+  turnOnPatch,
+  switchFor,
   signInNext,
   onSignInNextHandled,
   onRecheck,
@@ -772,7 +877,9 @@ function McpGatewayServerRow({
   /** Its settings are locked: no Edit or Remove, since Remove signs out before saving. */
   readonly lockedReason: string | undefined;
   readonly editDisabledReason: string | undefined;
-  readonly onEdit: ((name: string, config: McpServerConfig) => void) | undefined;
+  readonly onEdit: (name: string, config: McpServerConfig) => void;
+  readonly turnOnPatch: (name: string, config: McpServerConfig) => ServerSettingsPatch;
+  readonly switchFor: McpServerSwitchTarget | undefined;
   /** It was just added: start its sign-in if it offers one. */
   readonly signInNext: boolean;
   readonly onSignInNextHandled: (() => void) | undefined;
@@ -827,10 +934,21 @@ function McpGatewayServerRow({
     if (offersSignIn && canManage) void begin();
   }, [signInNext, offersSignIn, canManage, begin, onSignInNextHandled]);
 
-  const note = mcpServerNote(server, config);
+  const inProject =
+    switchFor === undefined || config === undefined
+      ? undefined
+      : environmentServerInProjects(switchFor.settings, switchFor.projectIds, server.name, config);
+  // For a project the switch says whether it is off.
+  const note =
+    inProject === "replaced" || (inProject !== undefined && server.unavailable === "turned-off")
+      ? null
+      : mcpServerNote(server, config);
   const noteBadge =
     note === null ? null : <McpServerNoteBadge note={note} project={projectId !== undefined} />;
-  const turnedOff = server.unavailable === "turned-off";
+  const turnedOff =
+    inProject === undefined
+      ? server.unavailable === "turned-off"
+      : inProject === "off" || inProject === "replaced";
 
   const signInControl =
     server.signIn === "signed-in" ? (
@@ -872,9 +990,36 @@ function McpGatewayServerRow({
       {signInControl}
       {config === undefined ? (
         <span aria-hidden className="inline-block size-8 shrink-0 sm:size-7" />
+      ) : inProject === "replaced" ? (
+        <span className="text-xs text-muted-foreground">
+          <T context="this project has its own MCP server with the same name">Replaced above</T>
+        </span>
+      ) : inProject !== undefined && switchFor !== undefined ? (
+        <EditControl lockedReason={lockedReason} disabledReason={editDisabledReason}>
+          <Switch
+            checked={inProject === "on"}
+            mixed={inProject === "mixed"}
+            disabled={!canEdit}
+            aria-label={gt`Use ${{ server: server.name }} in this project`}
+            onCheckedChange={(checked) =>
+              void save({
+                environmentId,
+                input: {
+                  patch: switchEnvironmentServerPatch(
+                    switchFor.settings,
+                    switchFor.projectIds,
+                    server.name,
+                    config,
+                    checked,
+                  ),
+                },
+              })
+            }
+          />
+        </EditControl>
       ) : (
         <EditControl lockedReason={lockedReason} disabledReason={editDisabledReason}>
-          {onEdit && config.enabled === false && (
+          {config.enabled === false && (
             <Button
               size="sm"
               variant="outline"
@@ -883,24 +1028,24 @@ function McpGatewayServerRow({
               onClick={() =>
                 void save({
                   environmentId,
-                  input: { patch: { mcpServers: { [server.name]: { ...config, enabled: true } } } },
+                  input: {
+                    patch: turnOnPatch(server.name, config),
+                  },
                 })
               }
             >
               <T context="lets agents load an MCP server again">Turn on</T>
             </Button>
           )}
-          {onEdit && (
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              disabled={!canEdit}
-              aria-label={gt`Edit ${{ server: server.name }}`}
-              onClick={() => onEdit(server.name, config)}
-            >
-              <PencilIcon aria-hidden />
-            </Button>
-          )}
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            disabled={!canEdit}
+            aria-label={gt`Edit ${{ server: server.name }}`}
+            onClick={() => onEdit(server.name, config)}
+          >
+            <PencilIcon aria-hidden />
+          </Button>
           <RemoveMcpServer
             environmentId={environmentId}
             name={server.name}
