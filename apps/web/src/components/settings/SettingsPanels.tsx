@@ -2750,6 +2750,10 @@ export function AboutSettingsPanel() {
 
       <SettingsSection id="legal" title={gt`Legal`}>
         <SettingsRow
+          title={gt`Unofficial fork`}
+          description={gt`Threadcrew is an unofficial fork of T3 Code. It is not affiliated with or endorsed by T3 Tools, Inc.`}
+        />
+        <SettingsRow
           {...setting("privacy-policy")}
           description={
             telemetryOff === undefined
