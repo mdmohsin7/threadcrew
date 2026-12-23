@@ -1476,6 +1476,12 @@ export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string 
   return JSON.stringify([approval.projectId, approval.instanceId, approval.server, approval.tool]);
 }
 
+/** Named groups of projects in sidebar order. A project belongs to at most one. */
+export const ProjectAreas = Schema.Array(
+  Schema.Struct({ name: TrimmedNonEmptyString, projectIds: Schema.Array(ProjectId) }),
+);
+export type ProjectAreas = typeof ProjectAreas.Type;
+
 export const ServerSettings = Schema.Struct({
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
@@ -1767,6 +1773,7 @@ export const ServerSettings = Schema.Struct({
   ),
   /** Skill names hidden from every agent on this environment. */
   disabledSkills: DisabledSkills.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
+  projectAreas: ProjectAreas.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
 });
 export type ServerSettings = typeof ServerSettings.Type;
 
@@ -2489,6 +2496,7 @@ export const ServerSettingsPatch = Schema.Struct({
     Schema.Struct({ projectId: ProjectId, name: McpServerName }),
   ),
   disabledSkills: Schema.optionalKey(DisabledSkills),
+  projectAreas: Schema.optionalKey(ProjectAreas),
 });
 export type ServerSettingsPatch = typeof ServerSettingsPatch.Type;
 

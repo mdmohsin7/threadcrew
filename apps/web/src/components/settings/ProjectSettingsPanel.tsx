@@ -54,6 +54,7 @@ import {
   canPickExternalProjectFavicon,
   ProjectFaviconPickerDialog,
 } from "./ProjectFaviconPickerDialog";
+import { ProjectAreaRow } from "./ProjectAreasSettings";
 import { ProjectActionsSettings } from "./ProjectActionsSettings";
 import { ProjectDefaultsSettings } from "./ProjectDefaultsSettings";
 import { ProjectCredentialsSettings } from "./ProjectCredentialsSettings";
@@ -663,6 +664,7 @@ function ProjectDetail({
               </div>
             }
           />
+          <ProjectAreaRow members={allMembers} />
           {canOrganize ? (
             <>
               <SettingsRow

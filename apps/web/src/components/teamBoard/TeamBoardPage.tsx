@@ -70,6 +70,7 @@ import {
   type ThreadsByWork,
   useThreadsByWork,
 } from "./CardThreads";
+import { NewIssueButton } from "./NewIssueButton";
 import { useTeamBoards } from "./useTeamBoards";
 
 const isTeamBoardError = Schema.is(TeamBoardError);
@@ -154,11 +155,31 @@ function BoardSection({
     const done = outcome._tag !== "Failure";
     if (outcome._tag === "Failure" && !isAtomCommandInterrupted(outcome)) {
       const error = squashAtomCommandFailure(outcome);
+      const reason = isTeamBoardError(error) ? error.reason : null;
+      if (reason === "unplaced") {
+        toastManager.add({
+          type: "warning",
+          title: gt`The issue was created, but could not be put in its column`,
+          description: gt`If its card does not show up within a minute, add its GitHub link here.`,
+        });
+        return true;
+      }
+      if (input.type === "create-issue") {
+        toastManager.add({
+          type: "error",
+          title: gt`The issue was not created`,
+          description:
+            reason === "missing" || reason === "access"
+              ? gt`The server's GitHub login cannot create issues in this repository.`
+              : gt`GitHub did not confirm it. Check that the issue is not there before you try again.`,
+        });
+        return false;
+      }
       toastManager.add({
         type: "error",
         title: gt`The board did not change`,
         description:
-          isTeamBoardError(error) && error.reason === "missing"
+          reason === "missing"
             ? gt`GitHub has no such issue or pull request, or the server cannot see it.`
             : gt`GitHub did not accept it. Try again.`,
       });
@@ -201,6 +222,9 @@ function BoardSection({
           </span>
         ) : null}
         <div className="ms-auto flex items-center gap-1">
+          {canChange ? (
+            <NewIssueButton environmentId={environmentId} board={board} onSend={send} />
+          ) : null}
           {canChange ? (
             <SharedTooltipTrigger
               render={

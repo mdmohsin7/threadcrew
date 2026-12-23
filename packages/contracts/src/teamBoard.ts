@@ -61,13 +61,22 @@ export const TeamBoardCommand = Schema.Union([
     text: TrimmedNonEmptyString.check(Schema.isMaxLength(1000)),
     columnId: Id,
   }),
+  Schema.Struct({
+    type: Schema.Literal("create-issue"),
+    /** `owner/repo`. */
+    repository: Schema.String.check(Schema.isPattern(/^[\w.-]+\/[\w.-]+$/)),
+    title: TrimmedNonEmptyString.check(Schema.isMaxLength(256)),
+    body: Schema.String.check(Schema.isMaxLength(60_000)),
+    columnId: Id,
+  }),
   /** Archives the card. The issue or pull request behind it does not change. */
   Schema.Struct({ type: Schema.Literal("remove"), itemId: Id }),
 ]);
 export type TeamBoardCommand = typeof TeamBoardCommand.Type;
 
 export class TeamBoardError extends Schema.TaggedError<TeamBoardError>()("TeamBoardError", {
-  reason: Schema.Literals(["missing", "access", "unavailable"]),
+  /** `unplaced`: the issue exists on GitHub now, but its card is not where it was asked to go. */
+  reason: Schema.Literals(["missing", "access", "unavailable", "unplaced"]),
   cause: Schema.optionalKey(Schema.Defect()),
 }) {
   override get message(): string {

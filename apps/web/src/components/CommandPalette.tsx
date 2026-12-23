@@ -1,3 +1,4 @@
+import { useProjectAreas } from "~/state/projectAreas";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { type MessageResolver } from "../i18n/messages";
@@ -703,6 +704,10 @@ function OpenCommandPaletteDialog(props: {
   const [addProjectDraftId] = useState(() =>
     props.openIntent?.kind === "add-project" ? (props.openIntent.draftId ?? null) : null,
   );
+  const [addProjectArea] = useState(() =>
+    props.openIntent?.kind === "add-project" ? (props.openIntent.area ?? null) : null,
+  );
+  const { moveToArea } = useProjectAreas();
   const captureProjectOpen = () => {
     const draftId = addProjectDraftId;
     const request = Symbol();
@@ -758,6 +763,12 @@ function OpenCommandPaletteDialog(props: {
     project: EnvironmentProject | null,
     projectOpen: ReturnType<typeof captureProjectOpen>,
   ): Promise<void> => {
+    if (addProjectArea !== null) {
+      void moveToArea(
+        [{ environmentId: projectRef.environmentId, id: projectRef.projectId }],
+        addProjectArea,
+      );
+    }
     if (!projectOpen.isCurrent()) return;
     if (project !== null && (await moveDraftToAddedProject(project, projectOpen.pathname))) return;
     if (router.latestLocation.pathname === projectOpen.pathname) {

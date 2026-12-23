@@ -89,21 +89,32 @@ Mobile cannot start a thread in a group, drag threads, add several selected thre
 
 ### Group threads by project
 
-On web and desktop, the sidebar lists active threads under their project's title. The icon before each thread shows what it is doing: a blue ring while it works, a yellow shield when it needs your approval, a red mark when it failed, a green check when it finished something you have not read, and a small gray circle when it is idle. Hover over the icon to read the status. Click a project title to collapse it; it then shows how many threads it holds and a dot for the most urgent one. A project with no active threads is hidden unless you pin it.
+On web and desktop, the sidebar lists active threads under their project's title. The icon before each thread shows what it is doing: a blue ring while it works, a yellow shield when it needs your approval, a red mark when it failed, a green check when it finished something you have not read, and a small gray circle when it is idle. Hover over the icon to read the status. Click a project title to collapse it; it then shows how many threads it holds and a dot for the most urgent one. A project with no active threads is hidden unless you pin it or it is on a team server.
 
 To go back to a single list, choose **Show sidebar threads in one list** in the command palette, or turn off **Settings → Labs → Boring sidebar (group by project)**. The choice is per device. On mobile, grouping is off until you turn on that Labs setting.
 
-Pinned threads stay above the projects; Snoozed and Settled stay below. While threads are grouped, the Working section and active thread reordering are disabled (dragging a thread onto the composer on web/desktop still works). On web and desktop, drop a thread on another project's folder to open **Move to project…** with that project chosen.
+Pinned threads stay above the projects, and Snoozed stays below. Settled threads leave the sidebar: right-click a project and choose **Show settled threads**, filter the sidebar to a project or an area, or search for them. While threads are grouped, the Working section and active thread reordering are disabled (dragging a thread onto the composer on web/desktop still works). On web and desktop, drop a thread on another project's folder to open **Move to project…** with that project chosen.
 
 On web and desktop, set **Settings → General → Project order** to **Manual**, then drag a project heading onto another heading to move the folder and its threads. Pinned projects stay above unpinned projects.
 
+### Sort a team's projects into areas
+
+On a [shared team server](./team-sharing.md), areas are headings above the projects, such as Engineering, Data and Operations. Everyone on the team sees the same areas. They only sort the sidebar: they do not limit who can open a project, and settings do not carry over from an area to its projects.
+
+- **Add, rename or delete an area**: Open **Settings → Projects** with **All projects** picked. Deleting an area keeps its projects.
+- **Put a project in an area**: Right-click the project in the sidebar and choose **Area**, or pick one in the project's settings. A project belongs to one area.
+- **Focus on one area**: Click its heading to close or open it for yourself. Hover over the heading and click the filter button to see only that area, then click it again to see everything.
+- **Start a project in an area**: Hover over the area's heading and click **+**.
+
+Every project on a team server stays listed, even with no active threads. Mobile does not show areas yet.
+
 ## Settle, snooze, and archive
 
-| Action      | When to use          | Effect                                                                                                                                         |
-| ----------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Settle**  | Task is done for now | Moves to **Settled**; stays searchable; any new message reactivates it. Closes idle terminals (and stops actions with `stopOnSettle: true`).   |
-| **Snooze**  | Defer until later    | Hides until wake time (thread keeps working in the background). Wakes early on approvals, questions, errors, or new messages.                  |
-| **Archive** | Out of the way       | Leaves sidebar and search; lives in **Settings → Archive**. Refuses new messages (including from agents and scheduled tasks) until unarchived. |
+| Action      | When to use          | Effect                                                                                                                                                                                                                 |
+| ----------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Settle**  | Task is done for now | Moves to **Settled** (shown [per project](#group-threads-by-project) when threads are grouped); stays searchable; any new message reactivates it. Closes idle terminals (and stops actions with `stopOnSettle: true`). |
+| **Snooze**  | Defer until later    | Hides until wake time (thread keeps working in the background). Wakes early on approvals, questions, errors, or new messages.                                                                                          |
+| **Archive** | Out of the way       | Leaves sidebar and search; lives in **Settings → Archive**. Refuses new messages (including from agents and scheduled tasks) until unarchived.                                                                         |
 
 > Tip: If a scheduled task targets a thread, settle it instead of archiving—archiving causes scheduled runs to fail.
 

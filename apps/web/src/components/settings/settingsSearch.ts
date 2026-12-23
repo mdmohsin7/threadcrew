@@ -65,7 +65,6 @@ export interface SettingsSearchItem {
   readonly windowsOnly?: boolean;
   readonly releaseChannelOnly?: boolean;
   readonly secretProvidersOnly?: boolean;
-  /** Shown when Tools is available on a connected environment. */
   readonly teamOnly?: boolean;
   readonly cloudOnly?: boolean;
   readonly environmentOnly?: boolean;
@@ -1563,6 +1562,14 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("pull request pr guided review guide preferences taste prompt custom")],
     environmentOnly: true,
     scope: "project-defaults",
+  },
+  {
+    id: "project-areas",
+    title: msg("Areas"),
+    to: "/settings/projects",
+    scope: "environment",
+    searchTerms: [msg("group projects sidebar department domain engineering data operations")],
+    teamOnly: true,
   },
   {
     id: "project-actions",

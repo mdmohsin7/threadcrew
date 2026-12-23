@@ -277,7 +277,9 @@ import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarBoardLink } from "./sidebar/SidebarBoardLink";
 import { SidebarFeedbackLink } from "./sidebar/SidebarFeedbackLink";
 import { SidebarNeedsYouLink } from "./sidebar/SidebarNeedsYouLink";
+import { SidebarAreaHeader, sidebarAreaRowId } from "./sidebar/SidebarAreaHeader";
 import { SidebarWorkspaceSwitcher } from "./sidebar/SidebarWorkspaceSwitcher";
+import { useProjectAreas } from "~/state/projectAreas";
 import { selectWorkspace, useWorkspaces } from "../state/workspaces";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
@@ -542,6 +544,9 @@ function useSidebarThreads(input: {
   readonly folderGroups: readonly SidebarProjectSnapshot[] | null;
   // Keeps folders with no active threads, so a project the user filtered to or pinned can start one.
   readonly keepEmptyFolders: (group: SidebarProjectSnapshot) => boolean;
+  readonly areaNames: readonly string[];
+  readonly showEmptyAreas: boolean;
+  readonly areaOf: (group: SidebarProjectSnapshot) => string | null;
 }) {
   const {
     projectScopeKey,
@@ -555,6 +560,9 @@ function useSidebarThreads(input: {
     departingThreadKey,
     folderGroups,
     keepEmptyFolders: keepEmpty,
+    areaNames,
+    showEmptyAreas,
+    areaOf,
   } = input;
   const shelfRouteThreadKey = routeRowThreadKey === departingThreadKey ? null : routeRowThreadKey;
   // Folders already separate the work, so boring mode has no Working shelf.
@@ -566,11 +574,14 @@ function useSidebarThreads(input: {
   );
   // Minute-quantized clocks would delay second-precise snooze wakes by up to a minute.
   const snoozeWakeClock = useSnoozeWakeClock(threads);
-  const [settledShelfExpanded, setSettledShelfExpanded] = useLocalStorage(
+  // Folders list current work, so settled threads wait until the user filters to a project.
+  const showsSettledShelf = folderGroups === null || scopedProjectKeys !== null;
+  const [settledShelfOpen, setSettledShelfExpanded] = useLocalStorage(
     SETTLED_SHELF_EXPANDED_KEY,
     false,
     Schema.Boolean,
   );
+  const settledShelfExpanded = settledShelfOpen && showsSettledShelf;
   const [snoozedShelfExpanded, setSnoozedShelfExpanded] = useLocalStorage(
     SNOOZED_SHELF_EXPANDED_KEY,
     false,
@@ -637,14 +648,10 @@ function useSidebarThreads(input: {
     olderSettledShelf,
     shelves.listedSettledThreads,
   );
-  const {
-    settledCount,
-    hiddenSettledCount,
-    renderedSettledThreads,
-    visibleSnoozedThreads,
-    visibleWorkingThreads,
-  } = shelves;
-  const projectFolders =
+  const { settledCount, hiddenSettledCount, visibleSnoozedThreads, visibleWorkingThreads } =
+    shelves;
+  const renderedSettledThreads = showsSettledShelf ? shelves.renderedSettledThreads : EMPTY_THREADS;
+  const allProjectFolders =
     folderGroups === null
       ? null
       : groupSidebarThreadsByProject(folderGroups, activeThreads, keepEmpty).map((folder) => {
@@ -671,6 +678,34 @@ function useSidebarThreads(input: {
             canShowLess: showAll && hidden.length > 0,
           };
         });
+  const areaFolders =
+    allProjectFolders === null
+      ? null
+      : [...areaNames, null].flatMap((name) => {
+          const folders = allProjectFolders.filter((folder) => areaOf(folder.group) === name);
+          if (folders.length === 0 && (name === null || !showEmptyAreas)) return [];
+          const collapsed =
+            areaNames.length > 0 &&
+            !resolveProjectExpanded(projectExpandedById, [sidebarAreaRowId(name)]);
+          // A closed area still lists the folder of the open thread.
+          const listed = collapsed
+            ? folders.filter((folder) =>
+                folder.threads.some((thread) => threadShellKey(thread) === routeRowThreadKey),
+              )
+            : folders;
+          return [
+            {
+              name,
+              collapsed,
+              folders: listed,
+              projectKeys: folders.map((folder) => folder.group.projectKey),
+              hiddenThreads: folders.flatMap((folder) =>
+                listed.includes(folder) ? [] : [...folder.threads, ...folder.hiddenThreads],
+              ),
+            },
+          ];
+        });
+  const projectFolders = areaFolders?.flatMap((area) => area.folders) ?? null;
   const orderedThreads = [
     ...pinnedThreads,
     ...(projectFolders === null
@@ -715,12 +750,19 @@ function useSidebarThreads(input: {
         count: current.count + THREAD_LIST_SETTLED_PAGE_COUNT,
       })),
     settledShelfExpanded,
+    showsSettledShelf,
+    openSettledShelf: () => setSettledShelfExpanded(true),
     toggleSettledShelf: () => setSettledShelfExpanded((value) => !value),
     snoozedShelfExpanded,
     toggleSnoozedShelf: () => setSnoozedShelfExpanded((value) => !value),
     workingShelfExpanded,
     toggleWorkingShelf: () => setWorkingShelfExpanded((value) => !value),
+    areaFolders,
     projectFolders,
+    toggleArea: (name: string | null) => {
+      const keys = [sidebarAreaRowId(name)];
+      setProjectExpanded(keys, !resolveProjectExpanded(projectExpandedById, keys));
+    },
     toggleProjectFolder: (group: SidebarProjectSnapshot) => {
       const keys = sidebarFolderExpansionKeys(group);
       setProjectExpanded(keys, !resolveProjectExpanded(projectExpandedById, keys));
@@ -1206,9 +1248,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   } | null>(null);
   const snoozingThreadKeysRef = useRef(new Set<string>());
   const removeFromSelection = useThreadSelectionStore((s) => s.removeFromSelection);
-  const openAddProjectCommandPalette = useStableCallback(() => {
+  const openAddProjectCommandPalette = useStableCallback((area: string | null) => {
     if (isMobile) setOpenMobile(false);
-    openCommandPalette({ open: "add-project" });
+    openCommandPalette({ open: "add-project", ...(area === null ? {} : { area }) });
   });
   const routeThreadRef = resolveActiveThreadRouteRef(
     routeTarget,
@@ -1389,6 +1431,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     },
   );
   const { canPinProjectGroup: canPinProject, setProjectGroupPinned } = useProjectPin();
+  const projectAreas = useProjectAreas();
+  const openAreaSettings = () => {
+    if (isMobile) setOpenMobile(false);
+    const [environmentId] = projectAreas.byEnvironment.keys();
+    void router.navigate({
+      to: "/settings/projects",
+      search: { machine: environmentId },
+      hash: "project-areas",
+    });
+  };
   const [draggedProjectKey, setDraggedProjectKey] = useState<string | null>(null);
   const draggedProject =
     draggedProjectKey === null
@@ -1417,52 +1469,32 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const target = entry?.targetProject ?? group;
     void handleNewThread(scopeProjectRef(target.environmentId, target.id));
   });
-  const handleProjectFolderContextMenu = useStableCallback(
-    (
-      group: SidebarProjectSnapshot,
-      position: { x: number; y: number },
-      source: ContextMenuSource,
-    ) => {
-      const api = readLocalApi();
-      if (!api) return;
-      void (async () => {
-        const clicked = await settlePromise(() =>
-          api.contextMenu.show(
-            [
-              { id: "new-thread", label: gt`New thread` },
-              { id: "copy-path", label: gt`Copy path` },
-              ...(canPinProject(group)
-                ? [
-                    group.pinned
-                      ? { id: "unpin", label: gt`Unpin project`, icon: "pin-off" }
-                      : { id: "pin", label: gt`Pin project`, icon: "pin" },
-                  ]
-                : []),
-              { id: "project-settings", label: gt`Project settings`, icon: "settings" },
-            ],
-            position,
-            source,
-          ),
-        );
-        if (clicked._tag === "Failure") return;
-        switch (clicked.value) {
-          case "new-thread":
-            startThreadInProjectFolder(group);
-            return;
-          case "copy-path":
-            copyPathToClipboard(group.workspaceRoot, { path: group.workspaceRoot });
-            return;
-          case "pin":
-          case "unpin":
-            setProjectGroupPinned(group, clicked.value === "pin");
-            return;
-          case "project-settings":
-            openProjectSettings(group);
-            return;
-        }
-      })();
-    },
-  );
+  const handleAreaContextMenu = async (
+    showOnly: (() => void) | undefined,
+    filtered: boolean,
+    position: { x: number; y: number },
+    source: ContextMenuSource,
+  ) => {
+    const api = readLocalApi();
+    if (!api) return;
+    const clicked = await settlePromise(() =>
+      api.contextMenu.show(
+        [
+          {
+            id: "filter",
+            label: filtered ? gt`Show all projects` : gt`Show only this area`,
+            disabled: showOnly === undefined,
+          },
+          { id: "manage", label: gt`Manage areas…`, icon: "settings" },
+        ],
+        position,
+        source,
+      ),
+    );
+    if (clicked._tag === "Failure") return;
+    if (clicked.value === "filter") showOnly?.();
+    if (clicked.value === "manage") openAreaSettings();
+  };
 
   const {
     pinnedThreads,
@@ -1483,12 +1515,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     hiddenSettledCount,
     showMoreSettled,
     settledShelfExpanded,
+    showsSettledShelf,
+    openSettledShelf,
     toggleSettledShelf,
     snoozedShelfExpanded,
     toggleSnoozedShelf,
     workingShelfExpanded,
     toggleWorkingShelf,
+    areaFolders,
     projectFolders,
+    toggleArea,
     toggleProjectFolder,
     toggleProjectFolderShowAll,
     renderedSettledThreads,
@@ -1518,8 +1554,102 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         : scopedProjectGroups
       : null,
     keepEmptyFolders: (group) =>
-      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
+      scopedProjectGroups.length > 0 ||
+      (!group.archived &&
+        // A team starts projects for each other, so theirs show before the first thread.
+        (group.pinned ||
+          group.memberProjects.some((member) =>
+            projectAreas.byEnvironment.has(member.environmentId),
+          ))),
+    areaNames: projectAreas.names,
+    showEmptyAreas: scopedProjectGroups.length === 0,
+    areaOf: (group) => projectAreas.areaOf(group.memberProjects),
   });
+
+  const handleProjectFolderContextMenu = useStableCallback(
+    (
+      group: SidebarProjectSnapshot,
+      position: { x: number; y: number },
+      source: ContextMenuSource,
+    ) => {
+      const api = readLocalApi();
+      if (!api) return;
+      const area = projectAreas.areaOf(group.memberProjects);
+      void (async () => {
+        const clicked = await settlePromise(() =>
+          api.contextMenu.show(
+            [
+              { id: "new-thread", label: gt`New thread` },
+              { id: "show-settled", label: gt`Show settled threads` },
+              { id: "copy-path", label: gt`Copy path` },
+              ...(canPinProject(group)
+                ? [
+                    group.pinned
+                      ? { id: "unpin", label: gt`Unpin project`, icon: "pin-off" }
+                      : { id: "pin", label: gt`Pin project`, icon: "pin" },
+                  ]
+                : []),
+              ...(group.memberProjects.some((member) =>
+                projectAreas.byEnvironment.has(member.environmentId),
+              )
+                ? [
+                    {
+                      id: "area",
+                      label: gt`Area`,
+                      children: [
+                        ...projectAreas.names.map((name) => ({
+                          id: `area:${name}`,
+                          label: name,
+                          checked: name === area,
+                        })),
+                        { id: "area:", label: gt`No area`, checked: area === null },
+                        {
+                          id: "manage-areas",
+                          label: gt`Manage areas…`,
+                          separatorBefore: true,
+                        },
+                      ],
+                    },
+                  ]
+                : []),
+              { id: "project-settings", label: gt`Project settings`, icon: "settings" },
+            ],
+            position,
+            source,
+          ),
+        );
+        if (clicked._tag === "Failure") return;
+        switch (clicked.value) {
+          case "new-thread":
+            startThreadInProjectFolder(group);
+            return;
+          case "show-settled":
+            openSettledShelf();
+            setProjectScopeKeys([group.projectKey]);
+            return;
+          case "copy-path":
+            copyPathToClipboard(group.workspaceRoot, { path: group.workspaceRoot });
+            return;
+          case "pin":
+          case "unpin":
+            setProjectGroupPinned(group, clicked.value === "pin");
+            return;
+          case "project-settings":
+            openProjectSettings(group);
+            return;
+          case "manage-areas":
+            openAreaSettings();
+            return;
+        }
+        if (clicked.value?.startsWith("area:")) {
+          await projectAreas.moveToArea(
+            group.memberProjects,
+            clicked.value.slice("area:".length) || null,
+          );
+        }
+      })();
+    },
+  );
 
   const setThreadGroups = useSetThreadGroups();
   const { outlines, groupOutlines, groupOutlinesByGroup, toggleGroup, orderedThreadKeys } =
@@ -2460,7 +2590,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         event.activatorEvent instanceof PointerEvent ? event.activatorEvent.clientY : null,
     });
   };
-  const hasProjectFolders = projectFolders !== null && projectFolders.length > 0;
+  const hasProjectFolders = areaFolders !== null && areaFolders.length > 0;
   // Subscribe to draft content only when an otherwise empty sidebar could toggle its empty state.
   const canShowEmptyState =
     showThreadList &&
@@ -2468,7 +2598,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     !hasProjectFolders &&
     pinnedThreads.length + activeThreads.length + workingThreads.length + snoozedThreads.length ===
       0 &&
-    (settledCount === 0 || scopedProjectGroups.length > 0);
+    (settledCount === 0 || !showsSettledShelf || scopedProjectGroups.length > 0);
   const showEmptyState = useComposerDraftStore(
     (store) =>
       canShowEmptyState &&
@@ -2540,6 +2670,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       items.push({ kind: "marker", marker: "snoozed-header" });
       items.push(...rowsOf(visibleSnoozedThreads, "snoozed"));
     }
+    if (!showsSettledShelf) return items;
     items.push({ kind: "marker", marker: "settled-header" });
     const settledRows = rowsOf(renderedSettledThreads, "settled");
     items.push({ kind: "marker", marker: "settled-placeholder" });
@@ -3799,7 +3930,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   onSetProjectScopeKeys={setProjectScopeKeys}
                   onToggleProjectScopeKey={toggleProjectScopeKey}
                   onOpenProjectSettings={openProjectSettings}
-                  onOpenAddProject={openAddProjectCommandPalette}
+                  onOpenAddProject={() => openAddProjectCommandPalette(null)}
                 />
               }
               onNewThread={handleNewThreadClick}
@@ -3991,7 +4122,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   </span>
                   <button
                     type="button"
-                    onClick={openAddProjectCommandPalette}
+                    onClick={() => openAddProjectCommandPalette(null)}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-1 text-2xs font-medium text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
                   >
                     <PlusIcon className="-mx-0.5 size-3" />
@@ -4017,6 +4148,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     <T>Show all projects</T>
                   </button>
                 </>
+              ) : settledCount > 0 ? (
+                <T>No active threads</T>
               ) : (
                 <T>No threads yet</T>
               )}
@@ -4313,64 +4446,115 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         continue;
                       }
                       if (projectFolders !== null && item.marker === "active-placeholder") {
-                        for (const folder of projectFolders) {
-                          const folderRow = sidebarFolderRowId(folder.group.projectKey);
-                          const showMore = !folder.collapsed && folder.hiddenThreads.length > 0;
-                          items.push(
-                            <SidebarProjectFolderHeader
-                              key={`project-folder:${folder.group.projectKey}`}
-                              group={folder.group}
-                              collapsed={folder.collapsed}
-                              hiddenThreads={folder.hiddenThreads}
-                              onDragProject={manualProjectOrder ? setDraggedProjectKey : undefined}
-                              draggedProject={draggedProject}
-                              onDropProject={dropProject}
-                              onToggle={toggleProjectFolder}
-                              onNewThread={startThreadInProjectFolder}
-                              onContextMenu={handleProjectFolderContextMenu}
-                            />,
-                          );
-                          for (const thread of folder.threads) {
+                        for (const area of areaFolders ?? []) {
+                          if (projectAreas.names.length > 0) {
+                            const filtered =
+                              projectScopeKeys.length > 0 && areaFolders?.length === 1;
+                            const isEmpty = area.projectKeys.length === 0;
+                            const toggleFilter = isEmpty
+                              ? undefined
+                              : () => setProjectScopeKeys(filtered ? [] : area.projectKeys);
                             items.push(
-                              renderThreadRow(
-                                thread,
-                                "active",
-                                folderRow,
-                                thread === folder.threads.at(-1),
-                              ),
+                              <SidebarAreaHeader
+                                key={sidebarAreaRowId(area.name)}
+                                name={area.name}
+                                collapsed={area.collapsed}
+                                hiddenThreads={area.hiddenThreads}
+                                filtered={filtered}
+                                onToggle={() => toggleArea(area.name)}
+                                onToggleFilter={toggleFilter}
+                                onAddProject={
+                                  area.name === null
+                                    ? undefined
+                                    : () => openAddProjectCommandPalette(area.name)
+                                }
+                                onContextMenu={(position, source) =>
+                                  void handleAreaContextMenu(
+                                    toggleFilter,
+                                    filtered,
+                                    position,
+                                    source,
+                                  )
+                                }
+                              />,
                             );
-                          }
-                          if (showMore || folder.canShowLess) {
-                            items.push(
-                              <li
-                                key={`project-folder-more:${folder.group.projectKey}`}
-                                className="list-none ps-7"
-                              >
-                                <button
-                                  type="button"
-                                  data-sidebar-row={`${folderRow}:more`}
-                                  data-sidebar-parent={folderRow}
-                                  onClick={() =>
-                                    toggleProjectFolderShowAll(folder.group.projectKey)
-                                  }
-                                  className={REVEAL_ROW_CLASS_NAME}
+                            if (isEmpty && !area.collapsed) {
+                              items.push(
+                                <li
+                                  key={`${sidebarAreaRowId(area.name)}:empty`}
+                                  className="list-none px-2 pb-1 text-xs text-sidebar-muted-foreground"
                                 >
-                                  <ChevronDownIcon
-                                    aria-hidden
-                                    className={cn("size-4 shrink-0", !showMore && "rotate-180")}
-                                  />
-                                  {showMore
-                                    ? gt`${plural(
-                                        { count: folder.hiddenThreads.length },
-                                        {
-                                          one: part`Show ${{ count: folder.hiddenThreads.length }} more`,
-                                          other: part`Show ${{ count: folder.hiddenThreads.length }} more`,
-                                        },
-                                      )}`
-                                    : gt`Show less`}
-                                </button>
-                              </li>,
+                                  <T>No projects yet</T>
+                                </li>,
+                              );
+                            }
+                          }
+                          for (const folder of area.folders) {
+                            const folderRow = sidebarFolderRowId(folder.group.projectKey);
+                            const showMore = !folder.collapsed && folder.hiddenThreads.length > 0;
+                            items.push(
+                              <SidebarProjectFolderHeader
+                                key={`project-folder:${folder.group.projectKey}`}
+                                group={folder.group}
+                                collapsed={folder.collapsed}
+                                hiddenThreads={folder.hiddenThreads}
+                                onDragProject={
+                                  manualProjectOrder ? setDraggedProjectKey : undefined
+                                }
+                                draggedProject={
+                                  draggedProject &&
+                                  area.projectKeys.includes(draggedProject.projectKey)
+                                    ? draggedProject
+                                    : undefined
+                                }
+                                onDropProject={dropProject}
+                                onToggle={toggleProjectFolder}
+                                onNewThread={startThreadInProjectFolder}
+                                onContextMenu={handleProjectFolderContextMenu}
+                              />,
                             );
+                            for (const thread of folder.threads) {
+                              items.push(
+                                renderThreadRow(
+                                  thread,
+                                  "active",
+                                  folderRow,
+                                  thread === folder.threads.at(-1),
+                                ),
+                              );
+                            }
+                            if (showMore || folder.canShowLess) {
+                              items.push(
+                                <li
+                                  key={`project-folder-more:${folder.group.projectKey}`}
+                                  className="list-none ps-7"
+                                >
+                                  <button
+                                    type="button"
+                                    data-sidebar-row={`${folderRow}:more`}
+                                    data-sidebar-parent={folderRow}
+                                    onClick={() =>
+                                      toggleProjectFolderShowAll(folder.group.projectKey)
+                                    }
+                                    className={REVEAL_ROW_CLASS_NAME}
+                                  >
+                                    <ChevronDownIcon
+                                      aria-hidden
+                                      className={cn("size-4 shrink-0", !showMore && "rotate-180")}
+                                    />
+                                    {showMore
+                                      ? gt`${plural(
+                                          { count: folder.hiddenThreads.length },
+                                          {
+                                            one: part`Show ${{ count: folder.hiddenThreads.length }} more`,
+                                            other: part`Show ${{ count: folder.hiddenThreads.length }} more`,
+                                          },
+                                        )}`
+                                      : gt`Show less`}
+                                  </button>
+                                </li>,
+                              );
+                            }
                           }
                         }
                         continue;

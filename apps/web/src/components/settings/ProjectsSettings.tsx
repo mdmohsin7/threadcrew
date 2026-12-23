@@ -7,6 +7,7 @@ import { openCommandPalette } from "../../commandPaletteBus";
 import { PageEmptyState } from "../PageEmptyState";
 import { Button } from "../ui/button";
 import { ProjectActionsSettings } from "./ProjectActionsSettings";
+import { ProjectAreasSettings } from "./ProjectAreasSettings";
 import { ProjectSettingsPanel } from "./ProjectSettingsPanel";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { SettingsScopeNotice } from "./SettingsScopeNotice";
@@ -74,6 +75,7 @@ export function ProjectsSettings() {
                 <T>Add project</T>
               </Button>
             </PageEmptyState>
+            <ProjectAreasSettings />
             <ImportProjectsSection />
             {projectScopeMenuGroups(groups, value).length > 0 ? (
               <SettingsSection title={gt`Your projects`} variant="plain">

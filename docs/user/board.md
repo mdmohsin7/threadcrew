@@ -4,6 +4,7 @@ On a [shared team server with full access](./team-sharing.md#give-the-whole-team
 
 - **Move a card:** drag it, or choose a column from its menu. The order in a column is the order of priority.
 - **Add a card:** choose **+** on a column, then paste the link of a GitHub issue or pull request, or type a title. A title makes a note that lives only on the board, so an idea does not need an issue.
+- **Create an issue:** choose **New issue**, then give it a title, a repository and a column. T3 Code creates it on GitHub and adds its card.
 - **Take a card off:** the issue or pull request stays as it is. You can restore the card from the archive on GitHub.
 - **Start a thread:** choose the pencil on a card, then the project if you have several. The message is filled in from the card, and you can change it before you send it. The thread appears on the card once you do.
 - **See who is on it:** a card lists the threads linked to its issue or pull request, with what each is doing now. Select one to open it. A thread links itself when its agent opens the pull request or links the issue. For any other thread, choose **Link a thread** from the card's menu. Notes have nothing to link to.

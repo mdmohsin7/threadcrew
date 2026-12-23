@@ -122,6 +122,16 @@ const FIND = `
 query($url: URI!) {
   resource(url: $url) { ... on Issue { id } ... on PullRequest { id } }
 }`;
+const FIND_REPOSITORY = `
+query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) { id hasIssuesEnabled }
+}`;
+const CREATE = `
+mutation($repository: ID!, $title: String!, $body: String!) {
+  created: createIssue(input: { repositoryId: $repository, title: $title, body: $body }) {
+    issue { id }
+  }
+}`;
 const ADD = `
 mutation($project: ID!, $content: ID!) {
   added: addProjectV2ItemById(input: { projectId: $project, contentId: $content }) { item { id } }
@@ -147,6 +157,12 @@ const ReadAnswer = Schema.Struct({
 const ItemAnswer = Schema.Struct({ node: Item });
 const FindAnswer = Schema.Struct({
   resource: Schema.NullOr(Schema.Struct({ id: Schema.optionalKey(Schema.String) })),
+});
+const FindRepositoryAnswer = Schema.Struct({
+  repository: Schema.NullOr(Schema.Struct({ id: Schema.String, hasIssuesEnabled: Schema.Boolean })),
+});
+const CreateAnswer = Schema.Struct({
+  created: Schema.Struct({ issue: Schema.Struct({ id: Schema.String }) }),
 });
 const AddAnswer = Schema.Struct({
   added: Schema.Struct({ item: Schema.Struct({ id: Schema.String }) }),
@@ -338,6 +354,20 @@ export const make = Effect.gen(function* () {
     return moved;
   });
 
+  /** Puts a card GitHub just made last in its column. */
+  const show = Effect.fn("TeamBoard.show")(function* (
+    board: Board,
+    itemId: string,
+    columnId: string,
+  ) {
+    // GitHub's list of cards lags a few seconds behind, so read the new card by itself.
+    const { node } = yield* call(READ_ITEM, { item: itemId }, ItemAnswer);
+    const items = [...board.items.filter(({ id }) => id !== itemId), ...toItem(node)];
+    yield* publishChange(
+      yield* place({ ...board, items }, { itemId, columnId, beforeItemId: null }),
+    );
+  });
+
   const update = Effect.fn("TeamBoard.update")(function* (command: TeamBoardCommand) {
     if (command.type === "refresh") return void (yield* refresh);
     if (snapshot.board === null) yield* refresh;
@@ -353,22 +383,39 @@ export const make = Effect.gen(function* () {
       yield* publishChange({ ...board, items });
       return;
     }
-    const url = GITHUB_WORK.exec(command.text)?.[0];
-    let added: typeof AddAnswer.Type;
-    if (url === undefined) {
-      added = yield* call(ADD_NOTE, { project: ids.project, title: command.text }, AddAnswer);
-    } else {
-      const { resource } = yield* call(FIND, { url }, FindAnswer);
-      if (resource?.id === undefined) return yield* new TeamBoardError({ reason: "missing" });
-      added = yield* call(ADD, { project: ids.project, content: resource.id }, AddAnswer);
+    const { columnId } = command;
+    if (command.type === "create-issue") {
+      const { title, body } = command;
+      const [owner, name] = command.repository.split("/");
+      const { repository } = yield* call(FIND_REPOSITORY, { owner, name }, FindRepositoryAnswer);
+      if (repository?.hasIssuesEnabled !== true) {
+        return yield* new TeamBoardError({ reason: "missing" });
+      }
+      const { created } = yield* call(
+        CREATE,
+        { repository: repository.id, title, body },
+        CreateAnswer,
+      );
+      yield* call(ADD, { project: ids.project, content: created.issue.id }, AddAnswer).pipe(
+        Effect.flatMap(({ added }) => show(board, added.item.id, columnId)),
+        // The issue exists by now, so this must not read as a reason to create it again.
+        Effect.mapError((cause) => new TeamBoardError({ reason: "unplaced", cause })),
+      );
+      return;
     }
-    // GitHub's list of cards lags a few seconds behind, so read the new card by itself.
-    const itemId = added.added.item.id;
-    const { node } = yield* call(READ_ITEM, { item: itemId }, ItemAnswer);
-    const items = [...board.items.filter(({ id }) => id !== itemId), ...toItem(node)];
-    yield* publishChange(
-      yield* place({ ...board, items }, { itemId, columnId: command.columnId, beforeItemId: null }),
-    );
+    const url = GITHUB_WORK.exec(command.text)?.[0];
+    if (url === undefined) {
+      const { added } = yield* call(
+        ADD_NOTE,
+        { project: ids.project, title: command.text },
+        AddAnswer,
+      );
+      return yield* show(board, added.item.id, columnId);
+    }
+    const { resource } = yield* call(FIND, { url }, FindAnswer);
+    if (resource?.id === undefined) return yield* new TeamBoardError({ reason: "missing" });
+    const { added } = yield* call(ADD, { project: ids.project, content: resource.id }, AddAnswer);
+    yield* show(board, added.item.id, columnId);
   }, lock.withPermits(1));
 
   return TeamBoard.of({
